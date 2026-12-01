@@ -68,7 +68,8 @@ require_once "../config/conexion.php";
                 <!-- Nombre completo (Ocupa 2 columnas) -->
                 <div class="campo-form campo-full">
                     <label for="nombre">Nombre del Cliente *:</label>
-                   <input type="text" id="nombre" name="nombre" minlength="2" maxlength="120" required oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');">
+                    <input type="text" id="nombre" name="nombre" minlength="2" maxlength="120" required oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '').replace(/\s{2,}/g, ' ').replace(/^\s+/, '');">
+                </div>
 
                 <!-- Teléfono -->
                 <div class="campo-form">

@@ -13,13 +13,13 @@
     <form action="../controllers/AuthController.php?accion=login" method="POST">
         <h1>Acceda al sistema</h1>
         <div>
-            <label for="nombre">Nombre</label><br>
-            <input type="text" id="nombre" name="nombre" required placeholder="Ej. Carlos">
+            <label for="correo">Correo electrónico</label><br>
+            <input type="email" id="correo" name="correo" maxlength="100" required placeholder="Ej. carlos@farmavive.com">
         </div>
         <br>
         <div>
             <label for="clave">Contraseña</label><br>
-            <input type="password" id="clave" name="clave" required placeholder="••••••••">
+            <input type="password" id="clave" name="clave" maxlength="16" required placeholder="••••••••">
         </div>
         <br>
         <button type="submit" id="acceso">Iniciar sesión</button>

@@ -70,19 +70,19 @@ require_once "../config/conexion.php";
                 <!-- Nombre -->
                 <div class="campo-form">
                     <label for="nombre">Nombre(s) *:</label>
-                    <input type="text" id="nombre" name="nombre" minlength="2" maxlength="50" required oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');">
+                    <input type="text" id="nombre" name="nombre" minlength="2" maxlength="50" required oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '').replace(/\s{2,}/g, ' ').replace(/^\s+/, '');">
                 </div>
 
                 <!-- Apellido Paterno -->
                 <div class="campo-form">
                     <label for="apellido_paterno">Apellido Paterno *:</label>
-                    <input type="text" id="apellido_paterno" name="apellido_paterno" maxlength="50" required placeholder="Ej. Vargas" oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');">
+                    <input type="text" id="apellido_paterno" name="apellido_paterno" minlength="2" maxlength="50" required placeholder="Ej. Vargas" oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '').replace(/\s{2,}/g, ' ').replace(/^\s+/, '');">
                 </div>
 
                 <!-- Apellido Materno -->
                 <div class="campo-form">
                     <label for="apellido_materno">Apellido Materno:</label>
-                    <input type="text" id="apellido_materno" name="apellido_materno" maxlength="50" oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');">
+                    <input type="text" id="apellido_materno" name="apellido_materno" minlength="2" maxlength="50" oninput="this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '').replace(/\s{2,}/g, ' ').replace(/^\s+/, '');">
                 </div>
 
                 <!-- Teléfono -->
@@ -107,10 +107,10 @@ require_once "../config/conexion.php";
                     </select>
                 </div>
 
-                <!-- Contraseña: mínimo 6 caracteres -->
+                <!-- Contraseña: mínimo 6 y máximo 16 caracteres -->
                 <div class="campo-form campo-full">
                     <label for="clave" id="label-clave">Contraseña *:</label>
-                    <input type="password" id="clave" name="clave" minlength="6" maxlength="255" required placeholder="Ingresa una contraseña">
+                    <input type="password" id="clave" name="clave" minlength="6" maxlength="16" required placeholder="Ingresa una contraseña (6 a 16 caracteres)">
                 </div>
 
                 <!-- Botones de Acción -->

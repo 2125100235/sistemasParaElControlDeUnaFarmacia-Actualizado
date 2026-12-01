@@ -4,158 +4,190 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../models/UsuarioModel.php';
 
-class UsuarioController {
-    private $modelo;
+$modelo = new UsuarioModel($conexion);
+$accion = $_GET['accion'] ?? '';
 
-    public function __construct($conexion) {
-        $this->modelo = new UsuarioModel($conexion);
-    }
+switch ($accion) {
+    // CASO 1: LEER Y BUSCAR USUARIOS ACTIVOS (READ)
+    case 'leer':
+        $buscar = trim($_GET['buscar'] ?? '');
+        $usuarios = $modelo->listar($buscar);
+        echo json_encode(['exito' => true, 'datos' => $usuarios]);
+        break;
 
-    public function procesarPeticion() {
-        $accion = $_REQUEST['accion'] ?? 'leer';
-        $respuesta = [
-            'exito' => false,
-            'mensaje' => '',
-            'datos' => []
-        ];
+    // CASO 2: CREAR UN NUEVO USUARIO (CREATE)
+    case 'crear':
+        $nombre           = trim(preg_replace('/\s+/', ' ', $_POST['nombre'] ?? ''));
+        $apellido_paterno = trim(preg_replace('/\s+/', ' ', $_POST['apellido_paterno'] ?? ''));
+        $apellido_materno = trim(preg_replace('/\s+/', ' ', $_POST['apellido_materno'] ?? ''));
+        $telefono         = trim($_POST['telefono'] ?? '');
+        $correo           = mb_strtolower(trim($_POST['correo'] ?? ''));
+        $rol              = trim($_POST['rol'] ?? '');
+        $clave            = $_POST['clave'] ?? '';
 
-        $rolesPermitidos = ['Administrador', 'Cajero', 'Almacenista'];
-        $regexLetras = '/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/u';
+        $regexLetras   = '/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/u';
+        $regexTelefono = '/^[0-9]{10}$/';
+        $rolesValidos  = ['Administrador', 'Cajero', 'Almacenista'];
 
-        switch ($accion) {
-            case 'leer':
-                $buscar = trim($_GET['buscar'] ?? '');
-                $respuesta['exito'] = true;
-                $respuesta['datos'] = $this->modelo->listar($buscar);
-                break;
-
-            case 'crear':
-                $datos = [
-                    'nombre'           => trim($_POST['nombre'] ?? ''),
-                    'apellido_paterno' => trim($_POST['apellido_paterno'] ?? ''),
-                    'apellido_materno' => !empty(trim($_POST['apellido_materno'] ?? '')) ? trim($_POST['apellido_materno']) : null,
-                    'correo'           => trim($_POST['correo'] ?? ''),
-                    'telefono'         => !empty(trim($_POST['telefono'] ?? '')) ? trim($_POST['telefono']) : null,
-                    'rol'              => $_POST['rol'] ?? '',
-                    'clave'            => trim($_POST['clave'] ?? '')
-                ];
-
-                if (empty($datos['nombre']) || empty($datos['apellido_paterno']) || empty($datos['correo']) || empty($datos['clave'])) {
-                    $respuesta['mensaje'] = 'Completa los campos obligatorios (Nombre, Apellido Paterno, Correo y Contraseña).';
-                } elseif (mb_strlen($datos['nombre']) < 2 || !preg_match($regexLetras, $datos['nombre'])) {
-                    $respuesta['mensaje'] = 'El nombre es obligatorio, debe tener al menos 2 caracteres y solo puede contener letras.';
-                } elseif (mb_strlen($datos['apellido_paterno']) < 2 || !preg_match($regexLetras, $datos['apellido_paterno'])) {
-                    $respuesta['mensaje'] = 'El apellido paterno es obligatorio, debe tener al menos 2 caracteres y solo puede contener letras.';
-                } elseif (!empty($datos['apellido_materno']) && !preg_match($regexLetras, $datos['apellido_materno'])) {
-                    $respuesta['mensaje'] = 'El apellido materno solo puede contener letras.';
-                } elseif (!empty($datos['telefono']) && !preg_match('/^[0-9]{10}$/', $datos['telefono'])) {
-                    $respuesta['mensaje'] = 'El teléfono debe tener exactamente 10 dígitos numéricos.';
-                } elseif (!filter_var($datos['correo'], FILTER_VALIDATE_EMAIL)) {
-                    $respuesta['mensaje'] = 'El formato del correo electrónico no es válido.';
-                } elseif (!in_array($datos['rol'], $rolesPermitidos, true)) {
-                    $respuesta['mensaje'] = 'Selecciona un rol válido.';
-                } elseif (mb_strlen($datos['clave']) < 6) {
-                    $respuesta['mensaje'] = 'La contraseña debe tener al menos 6 caracteres.';
-                } elseif ($this->modelo->existeCorreo($datos['correo'])) {
-                    $respuesta['mensaje'] = 'Ese correo electrónico ya está registrado por otro usuario.';
-                } else {
-                    
-                   
-
-                    if ($this->modelo->crear($datos)) {
-                        $respuesta['exito'] = true;
-                        $respuesta['mensaje'] = 'Usuario agregado correctamente.';
-                    } else {
-                        $respuesta['mensaje'] = 'Error al insertar el usuario en la base de datos.';
-                    }
-                }
-                break;
-
-            case 'obtener_uno':
-                $id = intval($_GET['id'] ?? 0);
-
-                if ($id > 0) {
-                    $usuario = $this->modelo->obtenerPorId($id);
-                    if ($usuario) {
-                        $respuesta['exito'] = true;
-                        $respuesta['datos'] = $usuario;
-                    } else {
-                        $respuesta['mensaje'] = 'El usuario no existe o está inactivo.';
-                    }
-                } else {
-                    $respuesta['mensaje'] = 'ID de usuario no válido.';
-                }
-                break;
-
-            case 'actualizar':
-                $datos = [
-                    'id_empleado'      => intval($_POST['id_empleado'] ?? 0),
-                    'nombre'           => trim($_POST['nombre'] ?? ''),
-                    'apellido_paterno' => trim($_POST['apellido_paterno'] ?? ''),
-                    'apellido_materno' => !empty(trim($_POST['apellido_materno'] ?? '')) ? trim($_POST['apellido_materno']) : null,
-                    'correo'           => trim($_POST['correo'] ?? ''),
-                    'telefono'         => !empty(trim($_POST['telefono'] ?? '')) ? trim($_POST['telefono']) : null,
-                    'rol'              => $_POST['rol'] ?? '',
-                    'clave'            => trim($_POST['clave'] ?? '')
-                ];
-
-                if ($datos['id_empleado'] <= 0 || empty($datos['nombre']) || empty($datos['apellido_paterno']) || empty($datos['correo'])) {
-                    $respuesta['mensaje'] = 'Completa los campos obligatorios para actualizar el usuario.';
-                } elseif (mb_strlen($datos['nombre']) < 2 || !preg_match($regexLetras, $datos['nombre'])) {
-                    $respuesta['mensaje'] = 'El nombre es obligatorio, debe tener al menos 2 caracteres y solo puede contener letras.';
-                } elseif (mb_strlen($datos['apellido_paterno']) < 2 || !preg_match($regexLetras, $datos['apellido_paterno'])) {
-                    $respuesta['mensaje'] = 'El apellido paterno es obligatorio, debe tener al menos 2 caracteres y solo puede contener letras.';
-                } elseif (!empty($datos['apellido_materno']) && !preg_match($regexLetras, $datos['apellido_materno'])) {
-                    $respuesta['mensaje'] = 'El apellido materno solo puede contener letras.';
-                } elseif (!empty($datos['telefono']) && !preg_match('/^[0-9]{10}$/', $datos['telefono'])) {
-                    $respuesta['mensaje'] = 'El teléfono debe tener exactamente 10 dígitos numéricos.';
-                } elseif (!filter_var($datos['correo'], FILTER_VALIDATE_EMAIL)) {
-                    $respuesta['mensaje'] = 'El formato del correo electrónico no es válido.';
-                } elseif (!in_array($datos['rol'], $rolesPermitidos, true)) {
-                    $respuesta['mensaje'] = 'Selecciona un rol válido.';
-                } elseif (!empty($datos['clave']) && mb_strlen($datos['clave']) < 6) {
-                    $respuesta['mensaje'] = 'La nueva contraseña debe tener al menos 6 caracteres.';
-                } elseif ($this->modelo->existeCorreo($datos['correo'], $datos['id_empleado'])) {
-                    $respuesta['mensaje'] = 'Ese correo electrónico ya pertenece a otro usuario.';
-                } else {
-                    // Si tu login usa password_verify() y se ingresó nueva clave, descomenta:
-                    // if (!empty($datos['clave'])) { $datos['clave'] = password_hash($datos['clave'], PASSWORD_DEFAULT); }
-
-                    if ($this->modelo->actualizar($datos)) {
-                        $respuesta['exito'] = true;
-                        $respuesta['mensaje'] = 'Usuario actualizado correctamente.';
-                    } else {
-                        $respuesta['mensaje'] = 'Error al actualizar el registro del usuario.';
-                    }
-                }
-                break;
-
-            case 'eliminar':
-                $id = intval($_POST['id_empleado'] ?? 0);
-
-                if ($id > 0) {
-                    $usuario = $this->modelo->obtenerPorId($id);
-
-                    if (!$usuario) {
-                        $respuesta['mensaje'] = 'El usuario no existe o ya fue eliminado.';
-                    } elseif ($usuario['rol'] === 'Administrador') {
-                        $respuesta['mensaje'] = 'No se puede eliminar a un usuario con el rol de Administrador.';
-                    } elseif ($this->modelo->eliminar($id)) {
-                        $respuesta['exito'] = true;
-                        $respuesta['mensaje'] = 'Usuario eliminado con éxito.';
-                    } else {
-                        $respuesta['mensaje'] = 'No se pudo eliminar el usuario.';
-                    }
-                } else {
-                    $respuesta['mensaje'] = 'Identificador de usuario no válido.';
-                }
-                break;
+        if (mb_strlen($nombre) < 2 || mb_strlen($nombre) > 50 || !preg_match($regexLetras, $nombre)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El nombre es obligatorio, debe tener entre 2 y 50 caracteres y contener solo letras.']);
+            exit;
+        }
+        if (mb_strlen($apellido_paterno) < 2 || mb_strlen($apellido_paterno) > 50 || !preg_match($regexLetras, $apellido_paterno)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El apellido paterno es obligatorio, debe tener entre 2 y 50 caracteres y contener solo letras.']);
+            exit;
+        }
+        if ($apellido_materno !== '' && (mb_strlen($apellido_materno) < 2 || mb_strlen($apellido_materno) > 50 || !preg_match($regexLetras, $apellido_materno))) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El apellido materno debe tener entre 2 y 50 caracteres y contener solo letras.']);
+            exit;
+        }
+        if ($telefono !== '' && !preg_match($regexTelefono, $telefono)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El teléfono debe contener exactamente 10 dígitos numéricos.']);
+            exit;
+        }
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El correo electrónico no tiene un formato válido.']);
+            exit;
+        }
+        if ($modelo->existeCorreo($correo)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'Ese correo electrónico ya está registrado por otro usuario.']);
+            exit;
+        }
+        if (!in_array($rol, $rolesValidos, true)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El rol seleccionado no es válido.']);
+            exit;
+        }
+        if (mb_strlen($clave) < 6 || mb_strlen($clave) > 16) {
+            echo json_encode(['exito' => false, 'mensaje' => 'La contraseña debe tener entre 6 y 16 caracteres.']);
+            exit;
         }
 
-        echo json_encode($respuesta);
-        exit();
-    }
-}
+        $claveEncriptada = password_hash($clave, PASSWORD_DEFAULT);
 
-$controlador = new UsuarioController($conexion);
-$controlador->procesarPeticion();
+        $ejecutado = $modelo->crear([
+            'nombre'           => $nombre,
+            'apellido_paterno' => $apellido_paterno,
+            'apellido_materno' => $apellido_materno !== '' ? $apellido_materno : null,
+            'clave'            => $claveEncriptada,
+            'correo'           => $correo,
+            'telefono'         => $telefono !== '' ? $telefono : null,
+            'rol'              => $rol
+        ]);
+
+        if ($ejecutado) {
+            echo json_encode(['exito' => true, 'mensaje' => 'Usuario creado correctamente.']);
+        } else {
+            echo json_encode(['exito' => false, 'mensaje' => 'No se pudo registrar el usuario.']);
+        }
+        break;
+
+    // CASO 3: OBTENER UN SOLO USUARIO POR SU ID (READ ONE)
+    case 'obtener_uno':
+        $id = intval($_GET['id'] ?? 0);
+        $usuario = $modelo->obtenerPorId($id);
+
+        if ($usuario) {
+            echo json_encode(['exito' => true, 'datos' => $usuario]);
+        } else {
+            echo json_encode(['exito' => false, 'mensaje' => 'Usuario no encontrado.']);
+        }
+        break;
+
+    // CASO 4: ACTUALIZAR USUARIO (UPDATE)
+    case 'actualizar':
+        $id_empleado      = intval($_POST['id_empleado'] ?? 0);
+        $nombre           = trim(preg_replace('/\s+/', ' ', $_POST['nombre'] ?? ''));
+        $apellido_paterno = trim(preg_replace('/\s+/', ' ', $_POST['apellido_paterno'] ?? ''));
+        $apellido_materno = trim(preg_replace('/\s+/', ' ', $_POST['apellido_materno'] ?? ''));
+        $telefono         = trim($_POST['telefono'] ?? '');
+        $correo           = mb_strtolower(trim($_POST['correo'] ?? ''));
+        $rol              = trim($_POST['rol'] ?? '');
+        $clave            = $_POST['clave'] ?? '';
+
+        $regexLetras   = '/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/u';
+        $regexTelefono = '/^[0-9]{10}$/';
+        $rolesValidos  = ['Administrador', 'Cajero', 'Almacenista'];
+
+        if ($id_empleado <= 0) {
+            echo json_encode(['exito' => false, 'mensaje' => 'ID de usuario inválido.']);
+            exit;
+        }
+        if (mb_strlen($nombre) < 2 || mb_strlen($nombre) > 50 || !preg_match($regexLetras, $nombre)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El nombre es obligatorio, debe tener entre 2 y 50 caracteres y contener solo letras.']);
+            exit;
+        }
+        if (mb_strlen($apellido_paterno) < 2 || mb_strlen($apellido_paterno) > 50 || !preg_match($regexLetras, $apellido_paterno)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El apellido paterno es obligatorio, debe tener entre 2 y 50 caracteres y contener solo letras.']);
+            exit;
+        }
+        if ($apellido_materno !== '' && (mb_strlen($apellido_materno) < 2 || mb_strlen($apellido_materno) > 50 || !preg_match($regexLetras, $apellido_materno))) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El apellido materno debe tener entre 2 y 50 caracteres y contener solo letras.']);
+            exit;
+        }
+        if ($telefono !== '' && !preg_match($regexTelefono, $telefono)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El teléfono debe contener exactamente 10 dígitos numéricos.']);
+            exit;
+        }
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El correo electrónico no tiene un formato válido.']);
+            exit;
+        }
+        if ($modelo->existeCorreo($correo, $id_empleado)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'Ese correo electrónico ya pertenece a otro usuario.']);
+            exit;
+        }
+        if (!in_array($rol, $rolesValidos, true)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El rol seleccionado no es válido.']);
+            exit;
+        }
+        if ($clave !== '' && (mb_strlen($clave) < 6 || mb_strlen($clave) > 16)) {
+            echo json_encode(['exito' => false, 'mensaje' => 'La nueva contraseña debe tener entre 6 y 16 caracteres.']);
+            exit;
+        }
+
+        $datosActualizar = [
+            'id_empleado'      => $id_empleado,
+            'nombre'           => $nombre,
+            'apellido_paterno' => $apellido_paterno,
+            'apellido_materno' => $apellido_materno !== '' ? $apellido_materno : null,
+            'correo'           => $correo,
+            'telefono'         => $telefono !== '' ? $telefono : null,
+            'rol'              => $rol,
+            'clave'            => $clave !== '' ? password_hash($clave, PASSWORD_DEFAULT) : ''
+        ];
+
+        $ejecutado = $modelo->actualizar($datosActualizar);
+
+        if ($ejecutado) {
+            echo json_encode(['exito' => true, 'mensaje' => 'Usuario actualizado correctamente.']);
+        } else {
+            echo json_encode(['exito' => false, 'mensaje' => 'No se pudo actualizar el usuario.']);
+        }
+        break;
+
+    // CASO 5: ELIMINAR USUARIO - BORRADO LÓGICO (DELETE)
+    case 'eliminar':
+        $id = intval($_POST['id_empleado'] ?? 0);
+        $usuario = $modelo->obtenerPorId($id);
+
+        if (!$usuario) {
+            echo json_encode(['exito' => false, 'mensaje' => 'El usuario no existe o ya fue eliminado.']);
+            exit;
+        }
+
+        if ($usuario['rol'] === 'Administrador') {
+            echo json_encode(['exito' => false, 'mensaje' => 'Por seguridad, no se permite eliminar un usuario con rol Administrador.']);
+            exit;
+        }
+
+        if ($modelo->eliminar($id)) {
+            echo json_encode(['exito' => true, 'mensaje' => 'Usuario eliminado correctamente.']);
+        } else {
+            echo json_encode(['exito' => false, 'mensaje' => 'No se pudo eliminar el usuario.']);
+        }
+        break;
+
+    default:
+        echo json_encode(['exito' => false, 'mensaje' => 'Acción no válida.']);
+        break;
+}

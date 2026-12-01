@@ -148,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         inputClave.required = true;
         labelClave.textContent = 'Contraseña *:';
-        inputClave.placeholder = 'Ingresa una contraseña';
+        inputClave.placeholder = 'Ingresa una contraseña (6 a 16 caracteres)';
 
         modalTitulo.textContent = 'Agregar Nuevo Usuario';
         modal.classList.remove('hidden');
@@ -173,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 inputClave.value = '';
                 inputClave.required = false;
                 labelClave.textContent = 'Nueva Contraseña (opcional):';
-                inputClave.placeholder = 'Dejar en blanco para mantener la actual';
+                inputClave.placeholder = 'Dejar en blanco para mantener la actual (6 a 16 caracteres)';
 
                 modalTitulo.textContent = `Editar Usuario (#${usuario.id_empleado})`;
                 modal.classList.remove('hidden');
@@ -197,28 +197,32 @@ document.addEventListener('DOMContentLoaded', () => {
     formUsuario.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const regexLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
+        const regexLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/;
         const regexTelefono = /^[0-9]{10}$/;
         const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-        const nombre = inputNombre.value.trim();
-        const apPaterno = inputApellidoPaterno.value.trim();
-        const apMaterno = inputApellidoMaterno.value.trim();
+        const nombre = inputNombre.value.trim().replace(/\s+/g, ' ');
+        const apPaterno = inputApellidoPaterno.value.trim().replace(/\s+/g, ' ');
+        const apMaterno = inputApellidoMaterno.value.trim().replace(/\s+/g, ' ');
         const telefono = inputTelefono.value.trim();
         const correo = inputCorreo.value.trim();
         const clave = inputClave.value;
         const esEdicion = inputId.value !== '';
 
-        if (nombre.length < 2 || !regexLetras.test(nombre)) {
-            alert('El nombre es obligatorio y solo debe contener letras.');
+        inputNombre.value = nombre;
+        inputApellidoPaterno.value = apPaterno;
+        inputApellidoMaterno.value = apMaterno;
+
+        if (nombre.length < 2 || nombre.length > 50 || !regexLetras.test(nombre)) {
+            alert('El nombre debe tener entre 2 y 50 caracteres y contener solo letras.');
             return;
         }
-        if (apPaterno.length < 2 || !regexLetras.test(apPaterno)) {
-            alert('El apellido paterno es obligatorio y solo debe contener letras.');
+        if (apPaterno.length < 2 || apPaterno.length > 50 || !regexLetras.test(apPaterno)) {
+            alert('El apellido paterno debe tener entre 2 y 50 caracteres y contener solo letras.');
             return;
         }
-        if (apMaterno !== '' && !regexLetras.test(apMaterno)) {
-            alert('El apellido materno solo debe contener letras.');
+        if (apMaterno !== '' && (apMaterno.length < 2 || apMaterno.length > 50 || !regexLetras.test(apMaterno))) {
+            alert('El apellido materno debe tener entre 2 y 50 caracteres y contener solo letras.');
             return;
         }
         if (telefono !== '' && !regexTelefono.test(telefono)) {
@@ -229,12 +233,12 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('Ingresa un correo electrónico válido (ejemplo@dominio.com).');
             return;
         }
-        if (!esEdicion && clave.length < 6) {
-            alert('La contraseña debe tener al menos 6 caracteres.');
+        if (!esEdicion && (clave.length < 6 || clave.length > 16)) {
+            alert('La contraseña debe tener entre 6 y 16 caracteres.');
             return;
         }
-        if (esEdicion && clave !== '' && clave.length < 6) {
-            alert('La nueva contraseña debe tener al menos 6 caracteres.');
+        if (esEdicion && clave !== '' && (clave.length < 6 || clave.length > 16)) {
+            alert('La nueva contraseña debe tener entre 6 y 16 caracteres.');
             return;
         }
 

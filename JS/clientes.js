@@ -25,22 +25,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputRfc = document.getElementById('rfc');
     const inputDireccion = document.getElementById('direccion');
 
-    // Guarda el código del cliente seleccionado al hacer clic en una fila
-    let clienteSeleccionadoId = null;
-
-    function escaparHTML(texto) {
-        if (!texto) return '';
-        const div = document.createElement('div');
-        div.textContent = texto;
-        return div.innerHTML;
-    }
+    // Guarda el código del cliente actualmente seleccionado al hacer clic en una fila
+    let clienteSeleccionadoCodigo = null;
 
     // --------------------------------------------------------------------------
     // 2. CONSULTAR Y OBTENER CLIENTES (READ / SEARCH)
     // --------------------------------------------------------------------------
     async function cargarClientes(terminoBusqueda = '') {
-        // Reinicia la selección al recargar o filtrar la tabla
-        clienteSeleccionadoId = null;
+        clienteSeleccionadoCodigo = null;
 
         try {
             const url = `../controllers/ClienteController.php?accion=leer&buscar=${encodeURIComponent(terminoBusqueda)}`;
@@ -86,28 +78,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         clientes.forEach(cliente => {
             const fila = document.createElement('tr');
-            fila.dataset.id = cliente.codigo;
+            fila.dataset.codigo = cliente.codigo;
             fila.title = 'Clic para seleccionar | Doble clic para editar';
 
-            const telefono = cliente.telefono ? escaparHTML(cliente.telefono) : '';
-            const rfc = cliente.rfc ? escaparHTML(cliente.rfc) : '';
-            const direccion = cliente.direccion ? escaparHTML(cliente.direccion) : '';
+            // Si un dato viene nulo de la base de datos, mostramos celda vacía limpia
+            const telefono = cliente.telefono ? cliente.telefono : '';
+            const rfc = cliente.rfc ? cliente.rfc : '';
+            const direccion = cliente.direccion ? cliente.direccion : '';
 
-            // Cada celda lleva su caja visual como en el boceto
             fila.innerHTML = `
                 <td><div class="celda-caja celda-codigo">${cliente.codigo}</div></td>
-                <td><div class="celda-caja">${escaparHTML(cliente.nombre)}</div></td>
+                <td><div class="celda-caja">${cliente.nombre}</div></td>
                 <td><div class="celda-caja">${telefono}</div></td>
                 <td><div class="celda-caja">${rfc}</div></td>
                 <td><div class="celda-caja">${direccion}</div></td>
             `;
 
-            // Evento: seleccionar fila al hacer clic
+            // Un clic selecciona la fila (para usar con los botones Eliminar o Editar)
             fila.addEventListener('click', () => {
                 seleccionarFila(fila, cliente.codigo);
             });
 
-            // Atajo: abrir modal de edición al hacer doble clic en la fila
+            // Doble clic abre directamente el modal de edición
             fila.addEventListener('dblclick', () => {
                 seleccionarFila(fila, cliente.codigo);
                 abrirModalEditar(cliente.codigo);
@@ -117,15 +109,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Marca visualmente la fila elegida
     function seleccionarFila(filaElemento, codigo) {
-        // Quita el resaltado de cualquier otra fila seleccionada previamente
         document.querySelectorAll('#tabla-clientes-cuerpo tr').forEach(tr => {
             tr.classList.remove('fila-seleccionada');
         });
-
-        // Marca la fila actual y guarda su código
         filaElemento.classList.add('fila-seleccionada');
-        clienteSeleccionadoId = codigo;
+        clienteSeleccionadoCodigo = codigo;
     }
 
     // --------------------------------------------------------------------------
@@ -140,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function abrirModalEditar(codigo) {
         try {
-            const respuesta = await fetch(`../controllers/ClienteController.php?accion=obtener_uno&id=${codigo}`);
+            const respuesta = await fetch(`../controllers/ClienteController.php?accion=obtener_uno&codigo=${codigo}`);
             const resultado = await respuesta.json();
 
             if (resultado.exito) {
@@ -174,24 +164,27 @@ document.addEventListener('DOMContentLoaded', () => {
     formCliente.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const regexLetras = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
+        const regexNombre = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/;
         const regexTelefono = /^[0-9]{10}$/;
         const regexRFC = /^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/;
 
-        const nombre = inputNombre.value.trim();
+        const nombre = inputNombre.value.trim().replace(/\s+/g, ' ');
         const telefono = inputTelefono.value.trim();
         const rfc = inputRfc.value.trim().toUpperCase();
 
-        if (nombre.length < 2 || !regexLetras.test(nombre)) {
-            alert('El nombre del cliente es obligatorio y solo debe contener letras.');
+        inputNombre.value = nombre;
+        inputRfc.value = rfc;
+
+        if (nombre.length < 2 || nombre.length > 120 || !regexNombre.test(nombre)) {
+            alert('El nombre del cliente debe tener entre 2 y 120 caracteres y contener solo letras y espacios.');
             return;
         }
         if (telefono !== '' && !regexTelefono.test(telefono)) {
-            alert('El teléfono debe contener exactamente 10 dígitos numéricos.');
+            alert('El teléfono debe contener exactamente 10 números.');
             return;
         }
         if (rfc !== '' && !regexRFC.test(rfc)) {
-            alert('El RFC no es válido. Debe tener 12 o 13 caracteres (ej. XAXX010101000).');
+            alert('El RFC no tiene un formato válido (12 caracteres persona moral o 13 persona física).');
             return;
         }
 
@@ -254,24 +247,25 @@ document.addEventListener('DOMContentLoaded', () => {
     btnHeaderAgregar.addEventListener('click', abrirModalAgregar);
 
     btnHeaderEditar.addEventListener('click', () => {
-        if (!clienteSeleccionadoId) {
+        if (!clienteSeleccionadoCodigo) {
             alert('Selecciona primero un cliente de la tabla haciendo clic sobre su fila.');
             return;
         }
-        abrirModalEditar(clienteSeleccionadoId);
+        abrirModalEditar(clienteSeleccionadoCodigo);
     });
 
     btnHeaderEliminar.addEventListener('click', () => {
-        if (!clienteSeleccionadoId) {
+        if (!clienteSeleccionadoCodigo) {
             alert('Selecciona primero un cliente de la tabla haciendo clic sobre su fila.');
             return;
         }
-        eliminarCliente(clienteSeleccionadoId);
+        eliminarCliente(clienteSeleccionadoCodigo);
     });
 
     btnCerrarModal.addEventListener('click', cerrarModal);
     btnCancelarModal.addEventListener('click', cerrarModal);
 
+    // Búsqueda en tiempo real conforme se escribe en el header
     inputBuscar.addEventListener('input', (e) => {
         cargarClientes(e.target.value);
     });

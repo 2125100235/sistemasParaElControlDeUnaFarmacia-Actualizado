@@ -13,17 +13,27 @@ class AuthController {
         $this->modelo = new UsuarioModel($conexion);
     }
 
-    // 1. PROCESAR INICIO DE SESIÓN (SOLO NOMBRE Y CONTRASEÑA)
+    // 1. PROCESAR INICIO DE SESIÓN (CORREO Y CONTRASEÑA)
     public function iniciarSesion() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header("Location: ../views/Control_De_Acceso.php");
             exit();
         }
 
-        $nombre = trim($_POST['nombre'] ?? '');
+        $correo = mb_strtolower(trim($_POST['correo'] ?? ''));
         $clave  = trim($_POST['clave'] ?? '');
 
-        $empleado = $this->modelo->buscarEmpleadoPorNombre($nombre);
+        if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            echo "<script>alert('Ingresa un correo electrónico válido.'); window.location.href='../views/Control_De_Acceso.php';</script>";
+            exit();
+        }
+
+        if (mb_strlen($clave) > 16) {
+            echo "<script>alert('La contraseña no puede exceder los 16 caracteres.'); window.location.href='../views/Control_De_Acceso.php';</script>";
+            exit();
+        }
+
+        $empleado = $this->modelo->buscarEmpleadoPorCorreo($correo);
 
         if ($empleado) {
             // Validar contraseña (texto plano o hash encriptado)
@@ -73,7 +83,7 @@ class AuthController {
                 exit();
             }
         } else {
-            echo "<script>alert('El nombre del empleado no coincide con ningún registro activo.'); window.location.href='../views/Control_De_Acceso.php';</script>";
+            echo "<script>alert('El correo electrónico no coincide con ningún empleado activo.'); window.location.href='../views/Control_De_Acceso.php';</script>";
             exit();
         }
     }
