@@ -31,9 +31,10 @@ $clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [
             <img src="../assets/logo.svg" alt="FarmaVive Logo" width="60">
         </a>
         <div class="puntoVenta">
-            <div>
+            <div class="buscador-producto-wrapper">
                 <label for="productoInput">Producto (Nombre o Código)</label>
-                <input type="text" id="productoInput" placeholder="Ej. 1 o Paracetamol" oninput="buscarProductoCatalogo()">
+                <input type="text" id="productoInput" autocomplete="off" placeholder="Ej. 1 o Paracetamol" oninput="buscarProductoCatalogo()" onfocus="buscarProductoCatalogo()">
+                <div id="sugerenciasProducto" class="sugerencias-producto hidden"></div>
             </div>
             <div>
                 <label for="precioInput">Precio</label>
@@ -47,7 +48,7 @@ $clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [
             <button id="deshacerBtn" type="button" onclick="deshacerUltimo()">Deshacer</button>
         </div>
         <div class="menuToggle">
-            <button id="menuToggleBtn">☰</button>
+            <button type="button" id="menuToggleBtn">☰</button>
         </div>
     </header>
 

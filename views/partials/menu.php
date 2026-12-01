@@ -25,11 +25,11 @@ function esActivo(array $archivos, string $actual): string {
             <h1>Ventas y facturación</h1>
         </a>
 
-         <a href="../views/Productos_Pantalla_Almacenista.php" class="<?php echo esActivo(['Productos_Pantalla_Almacenista.php'], $paginaActual); ?>">
+        <a href="../views/Productos_Pantalla_Almacenista.php" class="<?php echo esActivo(['Productos_Pantalla_Almacenista.php'], $paginaActual); ?>">
             <h1>Productos e Inventario</h1>
         </a>
         
-         <a href="../views/Control_Clientes.php" class="<?php echo esActivo(['Control_Clientes.php'], $paginaActual); ?>">
+        <a href="../views/Control_Clientes.php" class="<?php echo esActivo(['Control_Clientes.php'], $paginaActual); ?>">
             <h1>Control de Clientes</h1>
         </a>
 
@@ -37,29 +37,13 @@ function esActivo(array $archivos, string $actual): string {
             <h1>Políticas del sistema</h1>
         </a>
 
-        <a href="#" class="<?php echo esActivo(['Soporte_tecnico.php', 'Directorio_Proveedores.php'], $paginaActual); ?>">
-            <h1>Contactos</h1>
+        <a href="../views/Soporte_tecnico.php" class="<?php echo esActivo(['Soporte_tecnico.php'], $paginaActual); ?>">
+            <h1>Soporte Técnico</h1>
         </a>
-        <ul>
-            <li>
-                <a href="../views/Soporte_tecnico.php" class="<?php echo esActivo(['Soporte_tecnico.php'], $paginaActual); ?>">
-                    <h2>Soporte Técnico</h2>
-                </a>
-            </li>
-            <li>
-                <a href="../views/Directorio_Proveedores.php" class="<?php echo esActivo(['Directorio_Proveedores.php'], $paginaActual); ?>">
-                    <h2>Directorio de proveedores</h2>
-                </a>
-            </li>
-        </ul>
 
     <?php elseif ($rol === 'almacenista'): ?>
         <a href="../views/Productos_Pantalla_Almacenista.php" class="<?php echo esActivo(['Productos_Pantalla_Almacenista.php'], $paginaActual); ?>">
             <h1>Productos e Inventario</h1>
-        </a>
-
-        <a href="../views/Directorio_Proveedores.php" class="<?php echo esActivo(['Directorio_Proveedores.php'], $paginaActual); ?>">
-            <h1>Proveedores</h1>
         </a>
 
         <a href="#" class="<?php echo esActivo(['Protocolos_Medicamentos_Refrigerados.php', 'Normativa_Almacenamiento.php'], $paginaActual); ?>">
