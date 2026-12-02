@@ -7,6 +7,25 @@ class UsuarioModel {
         $this->db = $conexion;
     }
 
+    // Normaliza el rol antes de guardar en BD para mantener consistencia
+    private function normalizarRolGuardar(string $rol): string {
+        $limpio = mb_strtolower(trim($rol), 'UTF-8');
+
+        if (in_array($limpio, ['administrador', 'admin', 'encargado de farmacia', 'encargado_farmacia'], true)) {
+            return 'Encargado de Farmacia';
+        }
+
+        if (in_array($limpio, ['almacenista', 'empleado farmacéutico', 'empleado farmaceutico', 'empleado_farmaceutico'], true)) {
+            return 'Empleado Farmacéutico';
+        }
+
+        if ($limpio === 'cajero') {
+            return 'Cajero';
+        }
+
+        return trim($rol);
+    }
+
     // Busca un empleado activo por su correo electrónico (sin importar mayúsculas/minúsculas o espacios extra)
     public function buscarEmpleadoPorCorreo(string $correo) {
         $correoLimpio = mb_strtolower(trim($correo));
@@ -131,6 +150,8 @@ class UsuarioModel {
 
     // CASO 2: CREAR UN NUEVO USUARIO (CREATE)
     public function crear($datos) {
+        $rolNormalizado = $this->normalizarRolGuardar($datos['rol'] ?? '');
+
         $stmt = $this->db->prepare(
             "INSERT INTO empleado (nombre, apellido_paterno, apellido_materno, clave, correo, telefono, rol, estado) 
              VALUES (?, ?, ?, ?, ?, ?, ?, 1)"
@@ -143,7 +164,7 @@ class UsuarioModel {
             $datos['clave'],
             $datos['correo'],
             $datos['telefono'],
-            $datos['rol']
+            $rolNormalizado
         );
 
         $ejecutado = $stmt->execute();
@@ -167,6 +188,8 @@ class UsuarioModel {
 
     // CASO 4: ACTUALIZAR USUARIO (UPDATE)
     public function actualizar($datos) {
+        $rolNormalizado = $this->normalizarRolGuardar($datos['rol'] ?? '');
+
         if (!empty($datos['clave'])) {
             $stmt = $this->db->prepare(
                 "UPDATE empleado 
@@ -181,7 +204,7 @@ class UsuarioModel {
                 $datos['clave'],
                 $datos['correo'],
                 $datos['telefono'],
-                $datos['rol'],
+                $rolNormalizado,
                 $datos['id_empleado']
             );
         } else {
@@ -197,7 +220,7 @@ class UsuarioModel {
                 $datos['apellido_materno'],
                 $datos['correo'],
                 $datos['telefono'],
-                $datos['rol'],
+                $rolNormalizado,
                 $datos['id_empleado']
             );
         }

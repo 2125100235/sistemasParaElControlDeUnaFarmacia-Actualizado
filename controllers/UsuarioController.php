@@ -4,6 +4,24 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../models/UsuarioModel.php';
 
+function normalizarRolUsuario(string $rol): string {
+    $limpio = mb_strtolower(trim($rol), 'UTF-8');
+
+    if (in_array($limpio, ['administrador', 'admin', 'encargado de farmacia', 'encargado_farmacia'], true)) {
+        return 'Encargado de Farmacia';
+    }
+
+    if (in_array($limpio, ['almacenista', 'empleado farmacéutico', 'empleado farmaceutico', 'empleado_farmaceutico'], true)) {
+        return 'Empleado Farmacéutico';
+    }
+
+    if ($limpio === 'cajero') {
+        return 'Cajero';
+    }
+
+    return '';
+}
+
 $modelo = new UsuarioModel($conexion);
 $accion = $_GET['accion'] ?? '';
 
@@ -22,12 +40,12 @@ switch ($accion) {
         $apellido_materno = trim(preg_replace('/\s+/', ' ', $_POST['apellido_materno'] ?? ''));
         $telefono         = trim($_POST['telefono'] ?? '');
         $correo           = mb_strtolower(trim($_POST['correo'] ?? ''));
-        $rol              = trim($_POST['rol'] ?? '');
+        $rol              = normalizarRolUsuario($_POST['rol'] ?? '');
         $clave            = $_POST['clave'] ?? '';
 
         $regexLetras   = '/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/u';
         $regexTelefono = '/^[0-9]{10}$/';
-        $rolesValidos  = ['Administrador', 'Cajero', 'Almacenista'];
+        $rolesValidos  = ['Encargado de Farmacia', 'Empleado Farmacéutico', 'Cajero'];
 
         if (mb_strlen($nombre) < 2 || mb_strlen($nombre) > 50 || !preg_match($regexLetras, $nombre)) {
             echo json_encode(['exito' => false, 'mensaje' => 'El nombre es obligatorio, debe tener entre 2 y 50 caracteres y contener solo letras.']);
@@ -101,12 +119,12 @@ switch ($accion) {
         $apellido_materno = trim(preg_replace('/\s+/', ' ', $_POST['apellido_materno'] ?? ''));
         $telefono         = trim($_POST['telefono'] ?? '');
         $correo           = mb_strtolower(trim($_POST['correo'] ?? ''));
-        $rol              = trim($_POST['rol'] ?? '');
+        $rol              = normalizarRolUsuario($_POST['rol'] ?? '');
         $clave            = $_POST['clave'] ?? '';
 
         $regexLetras   = '/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/u';
         $regexTelefono = '/^[0-9]{10}$/';
-        $rolesValidos  = ['Administrador', 'Cajero', 'Almacenista'];
+        $rolesValidos  = ['Encargado de Farmacia', 'Empleado Farmacéutico', 'Cajero'];
 
         if ($id_empleado <= 0) {
             echo json_encode(['exito' => false, 'mensaje' => 'ID de usuario inválido.']);
@@ -175,8 +193,8 @@ switch ($accion) {
             exit;
         }
 
-        if ($usuario['rol'] === 'Administrador') {
-            echo json_encode(['exito' => false, 'mensaje' => 'Por seguridad, no se permite eliminar un usuario con rol Administrador.']);
+        if (normalizarRolUsuario($usuario['rol'] ?? '') === 'Encargado de Farmacia') {
+            echo json_encode(['exito' => false, 'mensaje' => 'Por seguridad, no se permite eliminar un usuario con rol Encargado de Farmacia.']);
             exit;
         }
 

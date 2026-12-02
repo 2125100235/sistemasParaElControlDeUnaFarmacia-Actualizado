@@ -13,6 +13,25 @@ class AuthController {
         $this->modelo = new UsuarioModel($conexion);
     }
 
+    // Normaliza el rol a una etiqueta canónica legible
+    private function normalizarRol(string $rol): string {
+        $limpio = mb_strtolower(trim($rol), 'UTF-8');
+
+        if (in_array($limpio, ['administrador', 'admin', 'encargado de farmacia', 'encargado_farmacia'], true)) {
+            return 'Encargado de Farmacia';
+        }
+
+        if (in_array($limpio, ['almacenista', 'empleado farmacéutico', 'empleado farmaceutico', 'empleado_farmaceutico'], true)) {
+            return 'Empleado Farmacéutico';
+        }
+
+        if ($limpio === 'cajero') {
+            return 'Cajero';
+        }
+
+        return $rol !== '' ? trim($rol) : 'Encargado de Farmacia';
+    }
+
     // 1. PROCESAR INICIO DE SESIÓN (CORREO Y CONTRASEÑA)
     public function iniciarSesion() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -54,16 +73,20 @@ class AuthController {
                 $_SESSION['telefono']         = $empleado['telefono'] ?? 'Sin registro';
                 $_SESSION['foto']             = !empty($empleado['foto']) ? $empleado['foto'] : 'fotoDefectoEmpleado.png';
 
-                $rol = $empleado['rol'] ?? $empleado['puesto'] ?? 'Administrador';
+                $rolRaw = $empleado['rol'] ?? $empleado['puesto'] ?? 'Encargado de Farmacia';
+                $rol    = $this->normalizarRol($rolRaw);
                 $_SESSION['rol'] = $rol;
 
                 // Redireccionar a la vista correspondiente según el rol
-                switch (mb_strtolower($rol)) {
+                switch (mb_strtolower($rol, 'UTF-8')) {
+                    case 'encargado de farmacia':
                     case 'administrador':
                     case 'admin':
                         header("Location: ../views/Perfil_Administrador.php");
                         break;
 
+                    case 'empleado farmacéutico':
+                    case 'empleado farmaceutico':
                     case 'almacenista':
                         header("Location: ../views/Productos_Pantalla_Almacenista.php");
                         break;

@@ -40,6 +40,24 @@ document.addEventListener('DOMContentLoaded', () => {
         return div.innerHTML;
     }
 
+    function formatearRol(rol) {
+        const limpio = String(rol || '').trim().toLowerCase();
+        if (limpio === 'administrador' || limpio === 'admin' || limpio === 'encargado de farmacia' || limpio === 'encargado_farmacia') {
+            return 'Encargado de Farmacia';
+        }
+        if (limpio === 'almacenista' || limpio === 'empleado farmacéutico' || limpio === 'empleado farmaceutico' || limpio === 'empleado_farmaceutico') {
+            return 'Empleado Farmacéutico';
+        }
+        if (limpio === 'cajero') {
+            return 'Cajero';
+        }
+        return rol || '';
+    }
+
+    function esEncargadoFarmacia(rol) {
+        return formatearRol(rol) === 'Encargado de Farmacia';
+    }
+
     // --------------------------------------------------------------------------
     // 2. CONSULTAR Y OBTENER USUARIOS (READ / SEARCH)
     // --------------------------------------------------------------------------
@@ -92,9 +110,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         usuarios.forEach(usuario => {
+            const rolVisible = formatearRol(usuario.rol);
             const fila = document.createElement('tr');
             fila.dataset.id = usuario.id_empleado;
-            fila.dataset.rol = usuario.rol;
+            fila.dataset.rol = rolVisible;
             fila.title = 'Clic para seleccionar | Doble clic para editar';
 
             const telefono = usuario.telefono ? escaparHTML(usuario.telefono) : '';
@@ -104,15 +123,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><div class="celda-caja">${escaparHTML(usuario.nombre_completo)}</div></td>
                 <td><div class="celda-caja">${escaparHTML(usuario.correo)}</div></td>
                 <td><div class="celda-caja">${telefono}</div></td>
-                <td><div class="celda-caja">${escaparHTML(usuario.rol)}</div></td>
+                <td><div class="celda-caja">${escaparHTML(rolVisible)}</div></td>
             `;
 
             fila.addEventListener('click', () => {
-                seleccionarFila(fila, usuario.id_empleado, usuario.rol);
+                seleccionarFila(fila, usuario.id_empleado, rolVisible);
             });
 
             fila.addEventListener('dblclick', () => {
-                seleccionarFila(fila, usuario.id_empleado, usuario.rol);
+                seleccionarFila(fila, usuario.id_empleado, rolVisible);
                 abrirModalEditar(usuario.id_empleado);
             });
 
@@ -125,14 +144,15 @@ document.addEventListener('DOMContentLoaded', () => {
             tr.classList.remove('fila-seleccionada');
         });
 
+        const rolNormalizado = formatearRol(rol);
         filaElemento.classList.add('fila-seleccionada');
         usuarioSeleccionadoId = id;
-        usuarioSeleccionadoRol = rol;
+        usuarioSeleccionadoRol = rolNormalizado;
 
-        // Si el usuario seleccionado es Administrador, bloquea el botón Eliminar
-        if (rol === 'Administrador') {
+        // Si el usuario seleccionado es Encargado de Farmacia, bloquea el botón Eliminar
+        if (esEncargadoFarmacia(rolNormalizado)) {
             btnHeaderEliminar.disabled = true;
-            btnHeaderEliminar.title = 'No se puede eliminar a un usuario con rol Administrador';
+            btnHeaderEliminar.title = 'No se puede eliminar a un usuario con rol Encargado de Farmacia';
         } else {
             btnHeaderEliminar.disabled = false;
             btnHeaderEliminar.title = '';
@@ -168,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 inputApellidoMaterno.value = usuario.apellido_materno || '';
                 inputTelefono.value = usuario.telefono || '';
                 inputCorreo.value = usuario.correo;
-                selectRol.value = usuario.rol;
+                selectRol.value = formatearRol(usuario.rol);
 
                 inputClave.value = '';
                 inputClave.required = false;
@@ -312,8 +332,8 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('Selecciona primero un usuario de la tabla haciendo clic sobre su fila.');
             return;
         }
-        if (usuarioSeleccionadoRol === 'Administrador') {
-            alert('No se puede eliminar a un usuario con el rol de Administrador.');
+        if (esEncargadoFarmacia(usuarioSeleccionadoRol)) {
+            alert('No se puede eliminar a un usuario con el rol de Encargado de Farmacia.');
             return;
         }
         eliminarUsuario(usuarioSeleccionadoId);

@@ -97,13 +97,13 @@ require_once "../config/conexion.php";
                     <input type="email" id="correo" name="correo" maxlength="100" required pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$" placeholder="usuario@farmavive.com">
                 </div>
 
-                <!-- Rol (ENUM de la BD) -->
+                <!-- Rol -->
                 <div class="campo-form">
                     <label for="rol">Rol *:</label>
                     <select id="rol" name="rol" required>
                         <option value="Cajero">Cajero</option>
-                        <option value="Almacenista">Almacenista</option>
-                        <option value="Administrador">Administrador</option>
+                        <option value="Empleado Farmacéutico">Empleado Farmacéutico</option>
+                        <option value="Encargado de Farmacia">Encargado de Farmacia</option>
                     </select>
                 </div>
 

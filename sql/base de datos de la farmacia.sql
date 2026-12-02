@@ -1,7 +1,6 @@
 CREATE DATABASE IF NOT EXISTS farmacia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE farmacia;
 
--- 1. Tabla proveedor (se crea primero porque producto y abastecimiento dependen de ella)
 CREATE TABLE proveedor (
     id_proveedor INT(11) NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
@@ -12,7 +11,6 @@ CREATE TABLE proveedor (
     PRIMARY KEY (id_proveedor)
 ) ENGINE=InnoDB;
 
--- 2. Tabla cliente (se crea antes de venta)
 CREATE TABLE cliente (
     codigo INT(11) NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
@@ -23,7 +21,6 @@ CREATE TABLE cliente (
     PRIMARY KEY (codigo)
 ) ENGINE=InnoDB;
 
--- 3. Tabla empleado (se crea antes de venta y abastecimiento)
 CREATE TABLE empleado (
     id_empleado INT(11) NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(50) NOT NULL,
@@ -32,14 +29,13 @@ CREATE TABLE empleado (
     clave VARCHAR(255) NOT NULL,
     correo VARCHAR(100) NOT NULL,
     telefono VARCHAR(15) NULL DEFAULT NULL,
-    rol ENUM('Administrador','Cajero','Almacenista') NOT NULL,
+    rol ENUM('Encargado de Farmacia','Empleado Farmacéutico','Cajero') NOT NULL,
     estado TINYINT(1) NOT NULL DEFAULT 1,
     foto VARCHAR(255) NULL DEFAULT 'fotoDefectoEmpleado.png',
     PRIMARY KEY (id_empleado),
     UNIQUE KEY uk_empleado_correo (correo)
 ) ENGINE=InnoDB;
 
--- 4. Tabla producto (depende de proveedor)
 CREATE TABLE producto (
     codigo INT(11) NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(150) NOT NULL,
@@ -57,7 +53,6 @@ CREATE TABLE producto (
     CONSTRAINT fk_producto_proveedor FOREIGN KEY (id_proveedor) REFERENCES proveedor(id_proveedor)
 ) ENGINE=InnoDB;
 
--- 5. Tabla abastecimiento (depende de producto, empleado y proveedor)
 CREATE TABLE abastecimiento (
     id_abastecimiento INT(11) NOT NULL AUTO_INCREMENT,
     fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
@@ -71,7 +66,6 @@ CREATE TABLE abastecimiento (
     CONSTRAINT fk_abastecimiento_proveedor FOREIGN KEY (id_proveedor) REFERENCES proveedor(id_proveedor)
 ) ENGINE=InnoDB;
 
--- 6. Tabla venta (depende de cliente y empleado)
 CREATE TABLE venta (
     numero_nota INT(11) NOT NULL AUTO_INCREMENT,
     fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
@@ -83,7 +77,6 @@ CREATE TABLE venta (
     CONSTRAINT fk_venta_empleado FOREIGN KEY (id_empleado) REFERENCES empleado(id_empleado)
 ) ENGINE=InnoDB;
 
--- 7. Tabla detalle_venta (clave primaria compuesta y depende de venta y producto)
 CREATE TABLE detalle_venta (
     numero_nota INT(11) NOT NULL,
     codigo_producto INT(11) NOT NULL,
