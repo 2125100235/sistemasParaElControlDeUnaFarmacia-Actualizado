@@ -36,6 +36,12 @@ header .logo {
     justify-content: left;
     padding: 0 5%;
     width: 10%;
+    transition: ease-in .02s;
+}
+
+header .logo:hover {
+    transform: scale(1.04);
+    transition: ease-in .02s;
 }
 
 

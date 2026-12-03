@@ -13,11 +13,11 @@
             <section class="contenido">
                 <div class="infoSobreNosotros recuadro">
                 <h1><b>Control De Acceso</b></h1>
-                <p>El acceso al sistema se realiza exclusivamente mediante el ID de empleado y clave asignada. Queda estrictamente prohibido compartir credenciales entre colaboradores. Todo usuario debe cerrar su sesión al ausentarse de la estación de trabajo para evitar transacciones no autorizadas con su identidad.</p>
+                <p>El acceso al sistema se realiza exclusivamente mediante el correo y clave asignada. Queda estrictamente prohibido compartir credenciales entre colaboradores. Todo usuario debe cerrar su sesión al ausentarse de la estación de trabajo para evitar transacciones no autorizadas con su identidad.</p>
                 </div>
                 <div class="infoSobreNosotros recuadro">
                 <h1><b>Restricción por roles</b></h1>
-               <p>Administrador: Control total de usuarios, asignación de roles y configuraciones globales. Almacenista: Acceso exclusivo a la gestión de inventario, recepción de abastecimientos y directorio de proveedores. Cajero: Acceso limitado a la interfaz de Punto de Venta, registro de clientes y arqueos de caja.</p>
+               <p>Encargado de Farmacia: Control total de usuarios, asignación de roles y configuraciones globales. Empleado Farmaceutico: Acceso exclusivo a la gestión de inventario, recepción de abastecimientos y directorio de proveedores. Cajero: Acceso limitado a la interfaz de Punto de Venta, registro de clientes y arqueos de caja.</p>
                 </div>
                  <div class="infoSobreNosotros recuadro">
                 <h1><b>Atención al cliente y almacén</b></h1>
