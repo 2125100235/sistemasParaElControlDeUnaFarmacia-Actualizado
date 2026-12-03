@@ -125,7 +125,7 @@ $protocolosCajeroActivo       = esActivo(['Atencion_Cliente.php', 'Politicas_de_
 
     <?php else: ?>
         <!-- Mensaje de respaldo si no hay sesión activa -->
-        <p style="padding: 15px; color: red;">Sesión no detectada. Por favor inicie sesión.</p>
+        <p style="padding: 15px; color: red; font-family: Asimovian ">Sesión no detectada. Por favor inicie sesión.</p>
     <?php endif; ?>
 
     <!-- Ficha del usuario dinámico (solo visible con sesión activa) -->

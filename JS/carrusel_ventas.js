@@ -169,6 +169,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+// Abre el carrusel directamente en la venta indicada
+function abrirCarruselEnVenta(idVenta) {
+    const idNumero = parseInt(idVenta, 10);
+    if (Number.isNaN(idNumero)) return;
+
+    if (listaVentas.buscarPorId(idNumero)) {
+        renderizarTarjeta();
+        const carruselSec = document.querySelector(".carrusel-seccion");
+        if (carruselSec) {
+            carruselSec.classList.remove("oculto");
+        }
+    }
+}
+
 // Función para ocultar el modal borroso
 function cerrarModalDetalle() {
     const carruselSec = document.querySelector(".carrusel-seccion");
@@ -235,7 +249,7 @@ function renderizarTablaSuperior(ventas) {
     if (!ventas || ventas.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align: center; color: #777; padding: 15px;">
+                <td colspan="7" style="text-align: center; color: #777; padding: 15px;">
                     No se encontraron ventas para esta consulta.
                 </td>
             </tr>
@@ -243,7 +257,7 @@ function renderizarTablaSuperior(ventas) {
         return;
     }
 
-    // Genera una fila por venta: Nota, Productos, Piezas Vendidas, Empleado, Cliente, Total
+    // Genera una fila por venta: Nota, Productos, Piezas Vendidas, Empleado, Cliente, Total, Acción
     ventas.forEach(venta => {
         const nombreCliente = venta.cliente || "Público en general";
         const productosLista = Array.isArray(venta.productos) ? venta.productos : [];
@@ -272,22 +286,26 @@ function renderizarTablaSuperior(ventas) {
             <td>${escapeHTML(venta.cajero || "")}</td>
             <td>${escapeHTML(nombreCliente)}</td>
             <td>$${totalVenta.toFixed(2)}</td>
+            <td>
+                <button type="button"
+                        class="btn-ver-nota"
+                        data-id-venta="${escapeHTML(venta.id_venta)}"
+                        title="Ver nota #${escapeHTML(venta.id_venta)} en el carrusel">
+                    Ver nota
+                </button>
+            </td>
         `;
+
+        const btnVerNota = fila.querySelector(".btn-ver-nota");
+        btnVerNota?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            abrirCarruselEnVenta(venta.id_venta);
+        });
 
         // AL DAR CLIC EN CUALQUIER FILA DE LA TABLA:
         fila.addEventListener("click", () => {
             const idVenta = parseInt(fila.getAttribute("data-id-venta"), 10);
-
-            // Mueve la lista circular a la venta elegida
-            if (listaVentas.buscarPorId(idVenta)) {
-                renderizarTarjeta(); // Dibuja la información en la tarjeta
-
-                // MUESTRA EL MODAL CON FONDO BORROSO CENTRADO
-                const carruselSec = document.querySelector(".carrusel-seccion");
-                if (carruselSec) {
-                    carruselSec.classList.remove("oculto"); // Activa la vista flotante
-                }
-            }
+            abrirCarruselEnVenta(idVenta);
         });
 
         tbody.appendChild(fila);

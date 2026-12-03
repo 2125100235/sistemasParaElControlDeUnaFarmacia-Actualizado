@@ -41,6 +41,25 @@ function truncarProductos(string $texto, int $limite = 38): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil-Administrador</title>
     <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .btn-ver-nota {
+            background-color: #16C79A;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 5px 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+        }
+        .btn-ver-nota:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+    </style>
 </head>
 <body>
 <?php include "partials/header.php" ?>
@@ -96,6 +115,7 @@ function truncarProductos(string $texto, int $limite = 38): string {
                         <th>Empleado</th>
                         <th>Cliente</th>
                         <th>Total</th>
+                        <th>Ver nota</th>
                     </tr>
                 </thead>
                 <tbody id="tabla-ventas-cuerpo">
@@ -113,11 +133,19 @@ function truncarProductos(string $texto, int $limite = 38): string {
                                 <td><?php echo htmlspecialchars($fila['atendio']); ?></td>
                                 <td><?php echo htmlspecialchars($fila['cliente']); ?></td>
                                 <td>$<?php echo number_format((float) $fila['precio_total'], 2); ?></td>
+                                <td>
+                                    <button type="button"
+                                            class="btn-ver-nota"
+                                            data-id-venta="<?php echo (int) $fila['numero_nota']; ?>"
+                                            title="Ver nota #<?php echo (int) $fila['numero_nota']; ?> en el carrusel">
+                                        Ver nota
+                                    </button>
+                                </td>
                             </tr>
                         <?php endwhile; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="6" style="text-align: center; color: #777; padding: 15px;">
+                            <td colspan="7" style="text-align: center; color: #777; padding: 15px;">
                                 No se han registrado ventas el día de hoy.
                             </td>
                         </tr>
@@ -184,5 +212,30 @@ function truncarProductos(string $texto, int $limite = 38): string {
 
     <!-- Script de lógica del carrusel y menú flotante -->
     <script src="../js/carrusel_ventas.js"></script>
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const tbody = document.getElementById("tabla-ventas-cuerpo");
+        if (!tbody) return;
+
+        tbody.addEventListener("click", (e) => {
+            const btnVerNota = e.target.closest(".btn-ver-nota");
+            if (!btnVerNota) return;
+
+            e.stopPropagation();
+            const idVenta = btnVerNota.getAttribute("data-id-venta");
+            if (!idVenta) return;
+
+            if (typeof abrirCarruselEnVenta === "function") {
+                abrirCarruselEnVenta(idVenta);
+                return;
+            }
+
+            const fila = tbody.querySelector(`tr[data-id-venta="${idVenta}"]`);
+            if (fila) {
+                fila.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            }
+        });
+    });
+    </script>
 </body>
 </html>
