@@ -3069,3 +3069,12 @@ aside.menu ul.submenu-lista li {
     opacity: 0.6;
     cursor: not-allowed;
 }
+
+.tbody{
+    font-family: sans-serif;
+    font-size: 14px;
+}
+
+#cierreObservacionesInput{
+    height: 90px;
+}

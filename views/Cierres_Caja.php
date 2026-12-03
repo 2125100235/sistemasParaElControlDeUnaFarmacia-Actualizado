@@ -52,7 +52,7 @@ $cierres = $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
                             <th>Registrado</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="tbody">
                         <?php if (empty($cierres)): ?>
                             <tr>
                                 <td colspan="7" style="text-align: center; color: #777; padding: 15px;">

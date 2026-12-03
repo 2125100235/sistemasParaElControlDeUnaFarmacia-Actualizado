@@ -104,7 +104,9 @@ if ($idEmpleadoVista) {
 
                     <div class="acciones-venta">
                         <button id="cobrarBtn" type="button" onclick="finalizarVenta()" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>Registrar venta</button>
-                        <button id="btnCierreCaja" type="button" onclick="abrirModalCierreCaja()">Cierre de caja</button>
+                        <button id="btnCierreCaja" type="button" onclick="<?php echo $cajaCerradaHoy ? 'abrirCaja()' : 'abrirModalCierreCaja()'; ?>">
+                            <?php echo $cajaCerradaHoy ? 'Abrir caja' : 'Cierre de caja'; ?>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -162,7 +164,7 @@ if ($idEmpleadoVista) {
 
             <div class="campo-form campo-full" style="margin-top: 12px;">
                 <label for="cierreObservacionesInput">Observaciones (opcional):</label>
-                <input type="text" id="cierreObservacionesInput" maxlength="255" placeholder="Ej. Entrega completa en efectivo">
+                <textarea id="cierreObservacionesInput" rows="3" maxlength="250" placeholder="Ej. Entrega completa en efectivo"></textarea>
             </div>
 
             <div class="modal-acciones campo-full" style="margin-top: 15px;">
