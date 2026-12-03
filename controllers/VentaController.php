@@ -15,12 +15,12 @@ class VentaController {
         $this->modelo = new VentaModel($conexion);
     }
 
-    // Función recursiva para calcular la suma de los subtotales en el servidor
-    private function calcularSubtotalRecursivo(array $productos, int $indice = 0): float {
+    // Función recursiva para calcular el total general de los productos en el servidor
+    private function calcularTotalRecursivo(array $productos, int $indice = 0): float {
         if ($indice >= count($productos)) {
             return 0.0;
         }
-        return (float)$productos[$indice]['subtotal'] + $this->calcularSubtotalRecursivo($productos, $indice + 1);
+        return (float)$productos[$indice]['subtotal'] + $this->calcularTotalRecursivo($productos, $indice + 1);
     }
 
     public function procesarPeticion() {
@@ -63,8 +63,7 @@ class VentaController {
 
                 $id_empleado    = $_SESSION['id_empleado'] ?? 3;
                 $codigo_cliente = !empty($data['codigo_cliente']) ? (int)$data['codigo_cliente'] : null;
-                $subtotalBase   = $this->calcularSubtotalRecursivo($data['productos']);
-                $total_pagar    = $subtotalBase * 1.16;
+                $total_pagar    = $this->calcularTotalRecursivo($data['productos']);
 
                 try {
                     $numero_nota = $this->modelo->registrarVenta($id_empleado, $total_pagar, $data['productos'], $codigo_cliente);

@@ -14,8 +14,7 @@ $productos = $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
 
 // Consulta de clientes registrados y activos en la base de datos
 $consultaClientes = "SELECT codigo, nombre, telefono, rfc FROM cliente WHERE estado = 1 ORDER BY nombre ASC";
-$resultadoClientes = $conexion->query($consultaClientes);
-$clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [];
+$resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -67,7 +66,6 @@ $clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [
                                 <th>Producto</th>
                                 <th>Cantidad</th>
                                 <th>Precio Unitario</th>
-                                <th>Subtotal</th>
                             </tr>
                         </thead>
                         <tbody id="cuerpoTablaVenta">
@@ -77,8 +75,7 @@ $clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [
 
                 <div class="footer-venta">
                     <div class="totales">
-                        <p><span>Subtotal</span> <span>$<span id="subtotal-val">0.00</span></span></p>
-                        <p><span>Total c/IVA</span> <span>$<span id="total-val">0.00</span></span></p>
+                        <p><span>Total</span> <span>$<span id="total-val">0.00</span></span></p>
                     </div>
 
                     <div class="campo-cliente">

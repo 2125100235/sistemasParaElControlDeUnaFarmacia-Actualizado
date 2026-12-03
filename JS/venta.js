@@ -1,4 +1,4 @@
-// Definimos la estructura de datos que tendrá cada producto del catálogo (reemplazará a T en la lista)
+// Definimos la estructura de datos que tendrá cada producto del catálogo
 /**
  * @typedef {Object} ProductoCatalogo
  * @property {string|number} codigo
@@ -8,7 +8,7 @@
  * @property {string|null} fecha_caducidad
  */
 
-// Definimos la estructura de datos que tendrá cada artículo en la nota de venta (reemplazará a T en la pila)
+// Definimos la estructura de datos que tendrá cada artículo en la nota de venta
 /**
  * @typedef {Object} ItemVenta
  * @property {string|number} codigo
@@ -18,7 +18,7 @@
  * @property {number} subtotal
  */
 
-// Clase genérica Nodo<T>: el @template T indica que puede guardar cualquier tipo de dato (ProductoCatalogo, ItemVenta, etc.)
+// Clase genérica Nodo<T>
 /**
  * @template T
  */
@@ -33,7 +33,7 @@ class Nodo {
     }
 }
 
-// Clase que gestiona la Lista Enlazada Simple del Catálogo usando nodos genéricos Nodo<ProductoCatalogo>
+// Clase que gestiona la Lista Enlazada Simple del Catálogo
 class ListaProductosCatalogo {
     constructor() {
         /** @type {Nodo<ProductoCatalogo> | null} */
@@ -57,7 +57,6 @@ class ListaProductosCatalogo {
         }
     }
 
-    // Devuelve la primera coincidencia (útil para validaciones exactas)
     /**
      * @param {string} criterio
      * @returns {Nodo<ProductoCatalogo> | null}
@@ -82,7 +81,6 @@ class ListaProductosCatalogo {
         return null;
     }
 
-    // Devuelve TODAS las coincidencias en la lista enlazada para la lista desplegable
     /**
      * @param {string} criterio
      * @returns {ProductoCatalogo[]}
@@ -196,7 +194,6 @@ function buscarProductoCatalogo() {
     const texto = inputBusqueda ? inputBusqueda.value : "";
     const termino = texto.trim();
 
-    // Si ya había un producto seleccionado y el texto ya no coincide exactamente con su nombre, se limpia la selección
     if (productoSeleccionado && termino.toLowerCase() !== String(productoSeleccionado.nombre).toLowerCase()) {
         productoSeleccionado = null;
         if (inputPrecio) inputPrecio.value = "";
@@ -215,7 +212,6 @@ function buscarProductoCatalogo() {
         return;
     }
 
-    // Si ya está seleccionado exactamente este producto, no reabrimos la lista
     if (productoSeleccionado && termino.toLowerCase() === String(productoSeleccionado.nombre).toLowerCase()) {
         listaSugerencias.classList.add("hidden");
         return;
@@ -272,7 +268,7 @@ document.addEventListener("click", (e) => {
     }
 });
 
-// Clase que gestiona la Pila (LIFO) de la nota de venta reutilizando el mismo Nodo<ItemVenta> genérico
+// Clase que gestiona la Pila (LIFO) de la nota de venta
 class PilaVenta {
     constructor() {
         /** @type {Nodo<ItemVenta> | null} */
@@ -330,21 +326,20 @@ class PilaVenta {
      * @param {Nodo<ItemVenta> | null} nodo
      * @returns {number}
      */
-    calcularSubtotalRecursivo(nodo) {
+    calcularTotalRecursivo(nodo) {
         if (nodo === null) {
             return 0;
         }
-        return nodo.dato.subtotal + this.calcularSubtotalRecursivo(nodo.siguiente);
+        return nodo.dato.subtotal + this.calcularTotalRecursivo(nodo.siguiente);
     }
 
     actualizarUI() {
         const tbody = document.getElementById("cuerpoTablaVenta");
-        const subtotalElem = document.getElementById("subtotal-val");
         const totalElem = document.getElementById("total-val");
 
         tbody.innerHTML = "";
 
-        const subtotalAcumulado = this.calcularSubtotalRecursivo(this.tope);
+        const totalGeneral = this.calcularTotalRecursivo(this.tope);
         let actual = this.tope;
 
         while (actual !== null) {
@@ -355,15 +350,14 @@ class PilaVenta {
                 </td>
                 <td style="font-family: Onest, sans-serif">${actual.dato.cantidad}</td>
                 <td style="font-family: Onest, sans-serif">$${actual.dato.precio.toFixed(2)}</td>
-                <td style="font-family: Onest, sans-serif">$${actual.dato.subtotal.toFixed(2)}</td>
             `;
             tbody.appendChild(fila);
             actual = actual.siguiente;
         }
 
-        const totalConIVA = subtotalAcumulado * 1.16;
-        subtotalElem.innerText = subtotalAcumulado.toFixed(2);
-        totalElem.innerText = totalConIVA.toFixed(2);
+        if (totalElem) {
+            totalElem.innerText = totalGeneral.toFixed(2);
+        }
     }
 
     /**
@@ -495,7 +489,6 @@ function agregarProducto() {
 
     const cantidad = parseInt(inputCantidad.value, 10);
 
-    // Obliga a que el cajero haya seleccionado un producto desde la lista
     if (!productoSeleccionado) {
         alert("Por favor, escriba y seleccione un producto de la lista desplegable antes de registrar.");
         inputBusqueda?.focus();
@@ -538,7 +531,6 @@ function agregarProducto() {
         });
     }
 
-    // Reseteamos los campos y la selección para capturar el siguiente producto
     productoSeleccionado = null;
     inputBusqueda.value = "";
     inputPrecio.value = "";
@@ -576,11 +568,11 @@ function finalizarVenta() {
         }
     }
 
-    const totalConIVA = parseFloat(document.getElementById("total-val").innerText);
+    const totalGeneral = parseFloat(document.getElementById("total-val").innerText);
     const productos = ventaPila.obtenerArrayProductos();
 
     const datosVenta = {
-        total: totalConIVA,
+        total: totalGeneral,
         codigo_cliente: clienteSeleccionado ? clienteSeleccionado.codigo : null,
         productos: productos
     };
