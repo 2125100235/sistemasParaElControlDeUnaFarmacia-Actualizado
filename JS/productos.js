@@ -1,6 +1,8 @@
 // Garantiza que el código se ejecute una vez que la estructura HTML del DOM esté completamente cargada
 document.addEventListener('DOMContentLoaded', () => {
 
+    const soloLectura = Boolean(window.esSoloLecturaCajero);
+
     // --------------------------------------------------------------------------
     // 1. SELECCIÓN DE ELEMENTOS DEL DOM
     // --------------------------------------------------------------------------
@@ -8,25 +10,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputBuscar = document.getElementById('input-buscar');
     const selectOrdenar = document.getElementById('select-ordenar');
 
-    // Elementos estructurales de la ventana emergente modal
-    const modal = document.getElementById('modal-producto');
-    const modalTitulo = document.getElementById('modal-titulo');
-    const formProducto = document.getElementById('form-producto');
-    const btnAbrirAgregar = document.getElementById('btn-abrir-agregar');
-    const btnCerrarModal = document.getElementById('btn-cerrar-modal');
-    const btnCancelarModal = document.getElementById('btn-cancelar-modal');
+    // Elementos estructurales de la ventana emergente modal (solo si no es solo lectura)
+    const modal = soloLectura ? null : document.getElementById('modal-producto');
+    const modalTitulo = soloLectura ? null : document.getElementById('modal-titulo');
+    const formProducto = soloLectura ? null : document.getElementById('form-producto');
+    const btnAbrirAgregar = soloLectura ? null : document.getElementById('btn-abrir-agregar');
+    const btnCerrarModal = soloLectura ? null : document.getElementById('btn-cerrar-modal');
+    const btnCancelarModal = soloLectura ? null : document.getElementById('btn-cancelar-modal');
 
     // Campos de entrada dentro del formulario del modal
-    const inputCodigo = document.getElementById('producto-codigo');
-    const inputNombre = document.getElementById('nombre');
-    const selectTipo = document.getElementById('tipo_medicamento');
-    const inputLaboratorio = document.getElementById('laboratorio');
-    const inputLote = document.getElementById('lote');
-    const inputCaducidad = document.getElementById('fecha_caducidad');
-    const inputPrecio = document.getElementById('precio_venta');
-    const inputExistencia = document.getElementById('existencia');
-    const inputImagen = document.getElementById('imagen');
-    const inputArchivoImagen = document.getElementById('archivo_imagen');
+    const inputCodigo = soloLectura ? null : document.getElementById('producto-codigo');
+    const inputNombre = soloLectura ? null : document.getElementById('nombre');
+    const selectTipo = soloLectura ? null : document.getElementById('tipo_medicamento');
+    const inputLaboratorio = soloLectura ? null : document.getElementById('laboratorio');
+    const inputLote = soloLectura ? null : document.getElementById('lote');
+    const inputCaducidad = soloLectura ? null : document.getElementById('fecha_caducidad');
+    const inputPrecio = soloLectura ? null : document.getElementById('precio_venta');
+    const inputExistencia = soloLectura ? null : document.getElementById('existencia');
+    const inputImagen = soloLectura ? null : document.getElementById('imagen');
+    const inputArchivoImagen = soloLectura ? null : document.getElementById('archivo_imagen');
 
     // Variable donde guardamos los productos traídos de la BD para poder reordenarlos sin volver a consultar
     let productosEnMemoria = [];
@@ -122,21 +124,29 @@ document.addEventListener('DOMContentLoaded', () => {
             const tarjeta = document.createElement('div');
             tarjeta.classList.add('producto');
 
+            const accionesHtml = soloLectura
+                ? ''
+                : `
+                    <div class="acciones-tarjeta">
+                        <button type="button" class="btn-editar-card" data-id="${prod.codigo}">Editar</button>
+                        <button type="button" class="btn-eliminar-card" data-id="${prod.codigo}">Eliminar</button>
+                    </div>
+                  `;
+
             tarjeta.innerHTML = `
                 <img src="${rutaImagen}" alt="${prod.nombre}" onerror="this.src='../assets/imagenMedicinaDefecto.jpg'">
                 <h2>Nombre: ${prod.nombre}</h2>
                 <h2>Precio: $${precioFormateado}</h2>
                 <h2>Existencia: ${prod.existencia}</h2>
-                <div class="acciones-tarjeta">
-                    <button type="button" class="btn-editar-card" data-id="${prod.codigo}">Editar</button>
-                    <button type="button" class="btn-eliminar-card" data-id="${prod.codigo}">Eliminar</button>
-                </div>
+                ${accionesHtml}
             `;
 
             contenedorProductos.appendChild(tarjeta);
         });
 
-        asignarEventosTarjetas();
+        if (!soloLectura) {
+            asignarEventosTarjetas();
+        }
     }
 
     // --------------------------------------------------------------------------
@@ -162,6 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 5. MANEJO DE LA VENTANA MODAL (CREAR / EDITAR / CERRAR)
     // --------------------------------------------------------------------------
     function abrirModalAgregar() {
+        if (soloLectura || !formProducto || !modal) return;
         formProducto.reset();
         inputCodigo.value = '';
         inputImagen.value = 'imagenMedicinaDefecto.jpg';
@@ -171,6 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function abrirModalEditar(codigo) {
+        if (soloLectura || !modal) return;
         try {
             const respuesta = await fetch(`../controllers/ProductoController.php?accion=obtener_uno&id=${codigo}`);
             const resultado = await respuesta.json();
@@ -201,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function cerrarModal() {
+        if (!modal || !formProducto) return;
         modal.classList.add('hidden');
         formProducto.reset();
     }
@@ -208,64 +221,67 @@ document.addEventListener('DOMContentLoaded', () => {
     // --------------------------------------------------------------------------
     // 6. GUARDAR O ACTUALIZAR REGISTRO (CREATE / UPDATE)
     // --------------------------------------------------------------------------
-    formProducto.addEventListener('submit', async (e) => {
-        e.preventDefault();
+    if (!soloLectura && formProducto) {
+        formProducto.addEventListener('submit', async (e) => {
+            e.preventDefault();
 
-        const nombre = inputNombre.value.trim();
-        const laboratorio = inputLaboratorio.value.trim();
-        const caducidad = inputCaducidad.value;
-        const precio = parseFloat(inputPrecio.value);
-        const existencia = Number(inputExistencia.value);
+            const nombre = inputNombre.value.trim();
+            const laboratorio = inputLaboratorio.value.trim();
+            const caducidad = inputCaducidad.value;
+            const precio = parseFloat(inputPrecio.value);
+            const existencia = Number(inputExistencia.value);
 
-        if (nombre.length < 2) {
-            alert('El nombre del producto debe tener al menos 2 caracteres.');
-            return;
-        }
-        if (laboratorio.length < 2) {
-            alert('El nombre del laboratorio es obligatorio.');
-            return;
-        }
-        if (!caducidad) {
-            alert('Selecciona una fecha de caducidad válida.');
-            return;
-        }
-        if (isNaN(precio) || precio <= 0) {
-            alert('El precio de venta debe ser mayor a $0.00.');
-            return;
-        }
-        if (!Number.isInteger(existencia) || existencia < 0) {
-            alert('La existencia debe ser un número entero mayor o igual a 0.');
-            return;
-        }
-
-        const formData = new FormData(formProducto);
-        const esEdicion = inputCodigo.value !== '';
-        const accion = esEdicion ? 'actualizar' : 'crear';
-
-        try {
-            const respuesta = await fetch(`../controllers/ProductoController.php?accion=${accion}`, {
-                method: 'POST',
-                body: formData
-            });
-
-            const resultado = await respuesta.json();
-
-            if (resultado.exito) {
-                cerrarModal();
-                cargarProductos(inputBuscar.value);
-            } else {
-                alert(`Error: ${resultado.mensaje}`);
+            if (nombre.length < 2) {
+                alert('El nombre del producto debe tener al menos 2 caracteres.');
+                return;
             }
-        } catch (error) {
-            console.error('Error al procesar el formulario:', error);
-            alert('No se pudo guardar la información en la base de datos.');
-        }
-    });
+            if (laboratorio.length < 2) {
+                alert('El nombre del laboratorio es obligatorio.');
+                return;
+            }
+            if (!caducidad) {
+                alert('Selecciona una fecha de caducidad válida.');
+                return;
+            }
+            if (isNaN(precio) || precio <= 0) {
+                alert('El precio de venta debe ser mayor a $0.00.');
+                return;
+            }
+            if (!Number.isInteger(existencia) || existencia < 0) {
+                alert('La existencia debe ser un número entero mayor o igual a 0.');
+                return;
+            }
+
+            const formData = new FormData(formProducto);
+            const esEdicion = inputCodigo.value !== '';
+            const accion = esEdicion ? 'actualizar' : 'crear';
+
+            try {
+                const respuesta = await fetch(`../controllers/ProductoController.php?accion=${accion}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const resultado = await respuesta.json();
+
+                if (resultado.exito) {
+                    cerrarModal();
+                    cargarProductos(inputBuscar.value);
+                } else {
+                    alert(`Error: ${resultado.mensaje}`);
+                }
+            } catch (error) {
+                console.error('Error al procesar el formulario:', error);
+                alert('No se pudo guardar la información en la base de datos.');
+            }
+        });
+    }
 
     // --------------------------------------------------------------------------
     // 7. ELIMINAR PRODUCTO (DELETE / BORRADO LÓGICO)
     // --------------------------------------------------------------------------
     async function eliminarProducto(codigo) {
+        if (soloLectura) return;
         const confirmacion = confirm(`¿Estás seguro de que deseas eliminar el producto #${codigo}?`);
         if (!confirmacion) return;
 
@@ -294,21 +310,25 @@ document.addEventListener('DOMContentLoaded', () => {
     // --------------------------------------------------------------------------
     // 8. ESCUCHADORES DE EVENTOS DE INTERFAZ FIJOS
     // --------------------------------------------------------------------------
-    btnAbrirAgregar.addEventListener('click', abrirModalAgregar);
-    btnCerrarModal.addEventListener('click', cerrarModal);
-    btnCancelarModal.addEventListener('click', cerrarModal);
+    if (!soloLectura) {
+        if (btnAbrirAgregar) btnAbrirAgregar.addEventListener('click', abrirModalAgregar);
+        if (btnCerrarModal) btnCerrarModal.addEventListener('click', cerrarModal);
+        if (btnCancelarModal) btnCancelarModal.addEventListener('click', cerrarModal);
 
-    if (inputArchivoImagen) {
-        inputArchivoImagen.addEventListener('change', () => {
-            if (inputArchivoImagen.files && inputArchivoImagen.files.length > 0) {
-                inputImagen.value = inputArchivoImagen.files[0].name;
-            }
-        });
+        if (inputArchivoImagen) {
+            inputArchivoImagen.addEventListener('change', () => {
+                if (inputArchivoImagen.files && inputArchivoImagen.files.length > 0) {
+                    inputImagen.value = inputArchivoImagen.files[0].name;
+                }
+            });
+        }
     }
 
-    inputBuscar.addEventListener('input', (e) => {
-        cargarProductos(e.target.value);
-    });
+    if (inputBuscar) {
+        inputBuscar.addEventListener('input', (e) => {
+            cargarProductos(e.target.value);
+        });
+    }
 
     if (selectOrdenar) {
         selectOrdenar.addEventListener('change', ordenarYMostrarProductos);

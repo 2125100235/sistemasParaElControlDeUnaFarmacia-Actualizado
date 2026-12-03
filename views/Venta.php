@@ -1,20 +1,37 @@
-<?php 
-// Requiere de la conexión a la base de datos
-require_once "../config/conexion.php"; 
-// Realiza la consulta a la base de datos MySQL (excluye sin stock y caducados)
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+date_default_timezone_set('America/Mexico_City');
+require_once "../config/conexion.php";
+
 $consulta = "SELECT codigo, nombre, precio_venta, existencia, fecha_caducidad 
              FROM producto 
              WHERE estado = 1 
                AND existencia > 0 
                AND (fecha_caducidad > CURDATE() OR fecha_caducidad IS NULL)";
-// Ejecutamos la consulta
 $resultado = $conexion->query($consulta);
-// Verifica si el resultado tiene un valor valido
 $productos = $resultado ? $resultado->fetch_all(MYSQLI_ASSOC) : [];
 
-// Consulta de clientes registrados y activos en la base de datos
 $consultaClientes = "SELECT codigo, nombre, telefono, rfc FROM cliente WHERE estado = 1 ORDER BY nombre ASC";
-$resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [];
+$resultadoClientes = $conexion->query($consultaClientes);
+$clientes = $resultadoClientes ? $resultadoClientes->fetch_all(MYSQLI_ASSOC) : [];
+
+$idEmpleadoVista = $_SESSION['id_empleado']
+    ?? $_SESSION['usuario']['id_empleado']
+    ?? $_SESSION['empleado']['id_empleado']
+    ?? null;
+$cajaCerradaHoy = false;
+
+if ($idEmpleadoVista) {
+    $idEmpleadoVista = (int) $idEmpleadoVista;
+    $fechaHoyVista = date('Y-m-d');
+    $stmtCierreHoy = $conexion->prepare("SELECT id_cierre FROM cierre_caja WHERE id_empleado = ? AND fecha_cierre = ? LIMIT 1");
+    $stmtCierreHoy->bind_param("is", $idEmpleadoVista, $fechaHoyVista);
+    $stmtCierreHoy->execute();
+    $cajaCerradaHoy = (bool) $stmtCierreHoy->get_result()->fetch_assoc();
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -32,7 +49,7 @@ $resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoCl
         <div class="puntoVenta">
             <div class="buscador-producto-wrapper">
                 <label for="productoInput">Producto (Nombre o Código)</label>
-                <input type="text" id="productoInput" autocomplete="off" placeholder="Ej. 1 o Paracetamol" oninput="buscarProductoCatalogo()" onfocus="buscarProductoCatalogo()">
+                <input type="text" id="productoInput" autocomplete="off" placeholder="Ej. 1 o Paracetamol" oninput="buscarProductoCatalogo()" onfocus="buscarProductoCatalogo()" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>
                 <div id="sugerenciasProducto" class="sugerencias-producto hidden"></div>
             </div>
             <div>
@@ -41,10 +58,10 @@ $resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoCl
             </div>
             <div>
                 <label for="cantidadInput">Cantidad</label>
-                <input type="number" id="cantidadInput" value="1" min="1">
+                <input type="number" id="cantidadInput" value="1" min="1" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>
             </div>
-            <button id="registrarBtn" type="button" onclick="agregarProducto()">Registrar</button>
-            <button id="deshacerBtn" type="button" onclick="deshacerUltimo()">Deshacer</button>
+            <button id="registrarBtn" type="button" onclick="agregarProducto()" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>Registrar</button>
+            <button id="deshacerBtn" type="button" onclick="deshacerUltimo()" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>Deshacer</button>
         </div>
         <div class="menuToggle">
             <button type="button" id="menuToggleBtn">☰</button>
@@ -55,7 +72,7 @@ $resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoCl
         <?php include "partials/menu.php"; ?>
         <section class="contenido">
             <div class="contenidoMensaje">
-                <p id="mensaje-busqueda"></p>
+                <p id="mensaje-busqueda"><?php echo $cajaCerradaHoy ? 'La caja de hoy ya fue cerrada. No se pueden registrar más ventas.' : ''; ?></p>
             </div>
 
             <div class="recuadro recuadroVenta">
@@ -82,10 +99,13 @@ $resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoCl
                         <label for="clienteInput">Cliente</label>
                         <input type="text" id="clienteInput" value="Público en general" readonly onclick="abrirModalClienteVenta()">
                         <input type="hidden" id="clienteCodigoInput" value="">
-                        <button type="button" id="btnAgregarClienteVenta" class="btn-agregar-cliente" onclick="abrirModalClienteVenta()">Seleccionar cliente</button>
+                        <button type="button" id="btnAgregarClienteVenta" class="btn-agregar-cliente" onclick="abrirModalClienteVenta()" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>Seleccionar cliente</button>
                     </div>
 
-                    <button id="cobrarBtn" type="button" onclick="finalizarVenta()">Registrar venta</button>
+                    <div class="acciones-venta">
+                        <button id="cobrarBtn" type="button" onclick="finalizarVenta()" <?php echo $cajaCerradaHoy ? 'disabled' : ''; ?>>Registrar venta</button>
+                        <button id="btnCierreCaja" type="button" onclick="abrirModalCierreCaja()">Cierre de caja</button>
+                    </div>
                 </div>
             </div>
         </section>
@@ -124,10 +144,38 @@ $resultadoClientes =$conexion->query($consultaClientes);$clientes = $resultadoCl
         </div>
     </div>
 
-    <!-- Pasar las variables de BD a JavaScript -->
+    <!-- MODAL DE CIERRE DE CAJA DIARIO -->
+    <div id="modal-cierre-caja" class="modal-overlay hidden">
+        <div class="modal-contenido">
+            <button type="button" class="modal-cerrar" onclick="cerrarModalCierreCaja()">×</button>
+            <h2>Cierre de Caja del Día</h2>
+
+            <div id="cierre-estado-aviso" class="mensaje-tabla-vacia" style="margin-bottom: 10px;"></div>
+
+            <div class="resumen-cierre-caja">
+                <p><strong>Cajero:</strong> <span id="cierre-cajero">--</span></p>
+                <p><strong>Fecha:</strong> <span id="cierre-fecha">--/--/----</span></p>
+                <p><strong>Notas registradas hoy:</strong> <span id="cierre-notas">0</span></p>
+                <p><strong>Piezas vendidas hoy:</strong> <span id="cierre-piezas">0</span></p>
+                <p><strong>Total a entregar:</strong> $<span id="cierre-total">0.00</span></p>
+            </div>
+
+            <div class="campo-form campo-full" style="margin-top: 12px;">
+                <label for="cierreObservacionesInput">Observaciones (opcional):</label>
+                <input type="text" id="cierreObservacionesInput" maxlength="255" placeholder="Ej. Entrega completa en efectivo">
+            </div>
+
+            <div class="modal-acciones campo-full" style="margin-top: 15px;">
+                <button type="button" id="btnGuardarCierreCaja" onclick="guardarCierreCaja()">Guardar cierre de caja</button>
+                <button type="button" class="btn-cancelar" onclick="cerrarModalCierreCaja()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const productosDesdeBD = <?php echo json_encode($productos); ?>;
         const clientesDesdeBD = <?php echo json_encode($clientes); ?>;
+        let cajaCerradaHoy = <?php echo json_encode($cajaCerradaHoy); ?>;
     </script>
     <script src="../js/venta.js"></script>
 </body>

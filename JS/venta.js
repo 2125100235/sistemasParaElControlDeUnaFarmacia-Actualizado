@@ -1,30 +1,30 @@
 // Definimos la estructura de datos que tendrá cada producto del catálogo
 /**
- * @typedef {Object} ProductoCatalogo
- * @property {string|number} codigo
- * @property {string} nombre
- * @property {number} precio
- * @property {number} existencia
- * @property {string|null} fecha_caducidad
+- @typedef {Object} ProductoCatalogo
+- @property {string|number} codigo
+- @property {string} nombre
+- @property {number} precio
+- @property {number} existencia
+- @property {string|null} fecha_caducidad
  */
 
 // Definimos la estructura de datos que tendrá cada artículo en la nota de venta
 /**
- * @typedef {Object} ItemVenta
- * @property {string|number} codigo
- * @property {string} nombre
- * @property {number} precio
- * @property {number} cantidad
- * @property {number} subtotal
+- @typedef {Object} ItemVenta
+- @property {string|number} codigo
+- @property {string} nombre
+- @property {number} precio
+- @property {number} cantidad
+- @property {number} subtotal
  */
 
 // Clase genérica Nodo<T>
 /**
- * @template T
+- @template T
  */
 class Nodo {
     /**
-     * @param {T} dato
+- @param {T} dato
      */
     constructor(dato) {
         this.dato = dato;
@@ -41,7 +41,7 @@ class ListaProductosCatalogo {
     }
 
     /**
-     * @param {ProductoCatalogo} producto
+- @param {ProductoCatalogo} producto
      */
     insertar(producto) {
         const nuevoNodo = new Nodo(producto);
@@ -58,8 +58,8 @@ class ListaProductosCatalogo {
     }
 
     /**
-     * @param {string} criterio
-     * @returns {Nodo<ProductoCatalogo> | null}
+- @param {string} criterio
+- @returns {Nodo<ProductoCatalogo> | null}
      */
     buscarSecuencial(criterio) {
         if (!criterio || criterio.trim() === "") return null;
@@ -82,8 +82,8 @@ class ListaProductosCatalogo {
     }
 
     /**
-     * @param {string} criterio
-     * @returns {ProductoCatalogo[]}
+- @param {string} criterio
+- @returns {ProductoCatalogo[]}
      */
     buscarCoincidencias(criterio) {
         if (!criterio || criterio.trim() === "") return [];
@@ -145,6 +145,8 @@ if (typeof productosDesdeBD !== 'undefined' && Array.isArray(productosDesdeBD)) 
 let productoSeleccionado = null;
 
 function actualizarIndicadorSeleccion(prod) {
+    if (window.cajaCerradaHoy) return;
+
     const msgBusqueda = document.getElementById("mensaje-busqueda");
     if (!msgBusqueda) return;
 
@@ -162,6 +164,8 @@ function actualizarIndicadorSeleccion(prod) {
 }
 
 function seleccionarProductoDesdeLista(prod) {
+    if (window.cajaCerradaHoy) return;
+
     const inputBusqueda = document.getElementById("productoInput");
     const inputPrecio = document.getElementById("precioInput");
     const inputCantidad = document.getElementById("cantidadInput");
@@ -186,6 +190,8 @@ function seleccionarProductoDesdeLista(prod) {
 
 // Función ejecutada cada vez que el cajero escribe en el buscador
 function buscarProductoCatalogo() {
+    if (window.cajaCerradaHoy) return;
+
     const inputBusqueda = document.getElementById("productoInput");
     const inputPrecio = document.getElementById("precioInput");
     const msgBusqueda = document.getElementById("mensaje-busqueda");
@@ -277,8 +283,8 @@ class PilaVenta {
     }
 
     /**
-     * @param {string|number} codigo
-     * @returns {Nodo<ItemVenta> | null}
+- @param {string|number} codigo
+- @returns {Nodo<ItemVenta> | null}
      */
     buscarPorCodigo(codigo) {
         let actual = this.tope;
@@ -292,7 +298,7 @@ class PilaVenta {
     }
 
     /**
-     * @param {ItemVenta} item
+- @param {ItemVenta} item
      */
     push(item) {
         const nuevoNodo = new Nodo(item);
@@ -303,7 +309,7 @@ class PilaVenta {
     }
 
     /**
-     * @returns {Nodo<ItemVenta> | null}
+- @returns {Nodo<ItemVenta> | null}
      */
     pop() {
         if (this.isEmpty()) {
@@ -323,8 +329,8 @@ class PilaVenta {
     }
 
     /**
-     * @param {Nodo<ItemVenta> | null} nodo
-     * @returns {number}
+- @param {Nodo<ItemVenta> | null} nodo
+- @returns {number}
      */
     calcularTotalRecursivo(nodo) {
         if (nodo === null) {
@@ -361,7 +367,7 @@ class PilaVenta {
     }
 
     /**
-     * @returns {ItemVenta[]}
+- @returns {ItemVenta[]}
      */
     obtenerArrayProductos() {
         const productos = [];
@@ -394,6 +400,11 @@ const ventaPila = new PilaVenta();
 let clienteSeleccionado = null;
 
 function abrirModalClienteVenta() {
+    if (window.cajaCerradaHoy) {
+        alert("La caja de hoy ya fue cerrada; no se pueden registrar más ventas.");
+        return;
+    }
+
     const modal = document.getElementById("modal-seleccionar-cliente");
     const inputBuscar = document.getElementById("buscarClienteVentaInput");
     if (inputBuscar) inputBuscar.value = "";
@@ -483,6 +494,11 @@ function seleccionarPublicoGeneral() {
 
 // Función ejecutada al hacer clic en el botón "Registrar"
 function agregarProducto() {
+    if (window.cajaCerradaHoy) {
+        alert("La caja de hoy ya fue cerrada; no se pueden registrar más ventas.");
+        return;
+    }
+
     const inputBusqueda = document.getElementById("productoInput");
     const inputPrecio = document.getElementById("precioInput");
     const inputCantidad = document.getElementById("cantidadInput");
@@ -542,6 +558,11 @@ function agregarProducto() {
 
 // Función ejecutada al hacer clic en el botón "Deshacer"
 function deshacerUltimo() {
+    if (window.cajaCerradaHoy) {
+        alert("La caja de hoy ya fue cerrada; no se pueden registrar más ventas.");
+        return;
+    }
+
     ventaPila.pop();
     if (productoSeleccionado) {
         actualizarIndicadorSeleccion(productoSeleccionado);
@@ -550,6 +571,11 @@ function deshacerUltimo() {
 
 // Función ejecutada cuando el cajero presiona el botón de cobrar
 function finalizarVenta() {
+    if (window.cajaCerradaHoy) {
+        alert("La caja de hoy ya fue cerrada; no se pueden registrar más ventas.");
+        return;
+    }
+
     if (ventaPila.isEmpty()) {
         alert("Agregue al menos un producto a la lista antes de cobrar.");
         return;
@@ -596,4 +622,142 @@ function finalizarVenta() {
     .catch(error => {
         console.error("Error en la conexión:", error);
     });
+}
+
+// CIERRE DE CAJA DIARIO
+window.cajaCerradaHoy = typeof cajaCerradaHoy !== "undefined" ? Boolean(cajaCerradaHoy) : false;
+
+function aplicarEstadoCajaCerrada(cerrada) {
+    window.cajaCerradaHoy = Boolean(cerrada);
+    const estaCerrada = window.cajaCerradaHoy;
+
+    const idsControles = [
+        "productoInput",
+        "cantidadInput",
+        "registrarBtn",
+        "deshacerBtn",
+        "btnAgregarClienteVenta",
+        "cobrarBtn"
+    ];
+
+    idsControles.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.disabled = estaCerrada;
+        }
+    });
+
+    if (estaCerrada) {
+        productoSeleccionado = null;
+        const inputPrecio = document.getElementById("precioInput");
+        if (inputPrecio) inputPrecio.value = "";
+
+        const listaSugerencias = document.getElementById("sugerenciasProducto");
+        if (listaSugerencias) {
+            listaSugerencias.innerHTML = "";
+            listaSugerencias.classList.add("hidden");
+        }
+
+        const msgBusqueda = document.getElementById("mensaje-busqueda");
+        if (msgBusqueda) {
+            msgBusqueda.innerText = "La caja de hoy ya fue cerrada. No se pueden registrar más ventas.";
+            msgBusqueda.style.color = "#d9534f";
+        }
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    aplicarEstadoCajaCerrada(window.cajaCerradaHoy);
+});
+
+function obtenerUrlCierreCaja() {
+    return new URL("../controllers/CierreCajaController.php", window.location.href).href;
+}
+
+async function abrirModalCierreCaja() {
+    const modal = document.getElementById("modal-cierre-caja");
+    const aviso = document.getElementById("cierre-estado-aviso");
+    const inputObs = document.getElementById("cierreObservacionesInput");
+    const btnGuardar = document.getElementById("btnGuardarCierreCaja");
+
+    if (aviso) aviso.textContent = "Cargando resumen del día...";
+    if (inputObs) {
+        inputObs.value = "";
+        inputObs.disabled = false;
+    }
+    if (btnGuardar) btnGuardar.disabled = false;
+
+    if (modal) modal.classList.remove("hidden");
+
+    try {
+        const url = `${obtenerUrlCierreCaja()}?accion=resumen`;
+        const resp = await fetch(url);
+        const texto = await resp.text();
+        const data = JSON.parse(texto);
+
+        if (!data.success) {
+            if (aviso) aviso.textContent = data.message || "No se pudo cargar el cierre de caja.";
+            if (btnGuardar) btnGuardar.disabled = true;
+            return;
+        }
+
+        const info = data.data;
+        document.getElementById("cierre-cajero").textContent = info.cajero;
+        document.getElementById("cierre-fecha").textContent = info.fecha;
+        document.getElementById("cierre-notas").textContent = info.total_notas;
+        document.getElementById("cierre-piezas").textContent = info.total_piezas;
+        document.getElementById("cierre-total").textContent = Number(info.total_entregar).toFixed(2);
+
+        if (info.ya_cerrado) {
+            aplicarEstadoCajaCerrada(true);
+            if (aviso) aviso.textContent = "El cierre de caja de hoy ya fue registrado.";
+            if (inputObs) {
+                inputObs.value = info.cierre?.observaciones || "";
+                inputObs.disabled = true;
+            }
+            if (btnGuardar) btnGuardar.disabled = true;
+        } else if (aviso) {
+            aviso.textContent = "";
+        }
+    } catch (error) {
+        console.error("Error al consultar cierre de caja:", error);
+        if (aviso) aviso.textContent = "Error de conexión al consultar el cierre de caja.";
+        if (btnGuardar) btnGuardar.disabled = true;
+    }
+}
+
+function cerrarModalCierreCaja() {
+    const modal = document.getElementById("modal-cierre-caja");
+    if (modal) modal.classList.add("hidden");
+}
+
+async function guardarCierreCaja() {
+    const btnGuardar = document.getElementById("btnGuardarCierreCaja");
+    const observaciones = document.getElementById("cierreObservacionesInput")?.value.trim() || "";
+
+    if (btnGuardar) btnGuardar.disabled = true;
+
+    try {
+        const url = `${obtenerUrlCierreCaja()}?accion=guardar`;
+        const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ observaciones })
+        });
+        const texto = await resp.text();
+        const data = JSON.parse(texto);
+
+        if (data.success) {
+            aplicarEstadoCajaCerrada(true);
+            alert(`¡Cierre de caja guardado!\nTotal a entregar: $${Number(data.total_entregar).toFixed(2)}`);
+            cerrarModalCierreCaja();
+        } else {
+            alert(data.message || "No se pudo guardar el cierre de caja.");
+            if (btnGuardar) btnGuardar.disabled = false;
+        }
+    } catch (error) {
+        console.error("Error al guardar cierre de caja:", error);
+        alert("Error de conexión al guardar el cierre de caja.");
+        if (btnGuardar) btnGuardar.disabled = false;
+    }
 }

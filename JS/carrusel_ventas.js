@@ -41,7 +41,7 @@ class ListaCircularVentas {
         
         let auxiliar = this.cabeza; // Inicia la búsqueda desde la cabeza
         do {
-            if (auxiliar.venta.id_venta === idVenta) {
+            if (Number(auxiliar.venta.id_venta) === Number(idVenta)) {
                 this.actual = auxiliar; // Activa la venta encontrada
                 return true; // Confirma el hallazgo
             }
@@ -207,7 +207,25 @@ async function obtenerVentas(tipo = "hoy", fecha = "") {
     }
 }
 
-// Dibuja la tabla superior y asigna el evento para abrir el modal al dar clic
+// Une y trunca los nombres de productos con "..." para invitar a abrir el carrusel
+function resumirProductos(productos = [], limite = 38) {
+    if (!Array.isArray(productos) || productos.length === 0) {
+        return "Sin productos";
+    }
+
+    const nombres = productos
+        .map(p => (p && p.producto ? String(p.producto).trim() : ""))
+        .filter(Boolean);
+
+    const textoCompleto = nombres.join(", ");
+    if (textoCompleto.length <= limite) {
+        return textoCompleto;
+    }
+
+    return textoCompleto.slice(0, limite).trimEnd() + "...";
+}
+
+// Dibuja la tabla superior (una fila por venta) y asigna el evento para abrir el carrusel
 function renderizarTablaSuperior(ventas) {
     const tbody = document.getElementById("tabla-ventas-cuerpo");
     if (!tbody) return;
@@ -225,42 +243,54 @@ function renderizarTablaSuperior(ventas) {
         return;
     }
 
-    // Genera las filas de la tabla en el orden: Nota, Nombre, Piezas Vendidas, Empleado, Cliente, Total
+    // Genera una fila por venta: Nota, Productos, Piezas Vendidas, Empleado, Cliente, Total
     ventas.forEach(venta => {
         const nombreCliente = venta.cliente || "Público en general";
+        const productosLista = Array.isArray(venta.productos) ? venta.productos : [];
+        const textoCompletoProductos = productosLista
+            .map(p => (p && p.producto ? String(p.producto).trim() : ""))
+            .filter(Boolean)
+            .join(", ");
+        const productosResumidos = resumirProductos(productosLista, 38);
 
-        venta.productos.forEach(prod => {
-            const fila = document.createElement("tr");
-            fila.setAttribute("data-id-venta", venta.id_venta);
-            fila.title = "Haz clic para ver el detalle de esta venta";
-            
-            fila.innerHTML = `
-                <td>#${venta.id_venta}</td>
-                <td>${escapeHTML(prod.producto)}</td>
-                <td>${prod.cantidad}</td>
-                <td>${escapeHTML(venta.cajero)}</td>
-                <td>${escapeHTML(nombreCliente)}</td>
-                <td>$${prod.subtotal.toFixed(2)}</td>
-            `;
+        const piezasVendidas = productosLista.reduce(
+            (acum, prod) => acum + (Number(prod.cantidad) || 0),
+            0
+        );
 
-            // AL DAR CLIC EN CUALQUIER FILA DE LA TABLA:
-            fila.addEventListener("click", () => {
-                const idVenta = parseInt(fila.getAttribute("data-id-venta"));
-                
-                // Mueve la lista circular a la venta elegida
-                if (listaVentas.buscarPorId(idVenta)) {
-                    renderizarTarjeta(); // Dibuja la información en la tarjeta
-                    
-                    // MUESTRA EL MODAL CON FONDO BORROSO CENTRADO
-                    const carruselSec = document.querySelector(".carrusel-seccion");
-                    if (carruselSec) {
-                        carruselSec.classList.remove("oculto"); // Activa la vista flotante
-                    }
+        const totalVenta = Number(venta.total ?? venta.total_pagar ?? 0);
+
+        const fila = document.createElement("tr");
+        fila.setAttribute("data-id-venta", venta.id_venta);
+        fila.style.cursor = "pointer";
+        fila.title = "Haz clic para ver esta venta en carrusel";
+
+        fila.innerHTML = `
+            <td>#${escapeHTML(venta.id_venta)}</td>
+            <td title="${escapeHTML(textoCompletoProductos)}">${escapeHTML(productosResumidos)}</td>
+            <td>${piezasVendidas}</td>
+            <td>${escapeHTML(venta.cajero || "")}</td>
+            <td>${escapeHTML(nombreCliente)}</td>
+            <td>$${totalVenta.toFixed(2)}</td>
+        `;
+
+        // AL DAR CLIC EN CUALQUIER FILA DE LA TABLA:
+        fila.addEventListener("click", () => {
+            const idVenta = parseInt(fila.getAttribute("data-id-venta"), 10);
+
+            // Mueve la lista circular a la venta elegida
+            if (listaVentas.buscarPorId(idVenta)) {
+                renderizarTarjeta(); // Dibuja la información en la tarjeta
+
+                // MUESTRA EL MODAL CON FONDO BORROSO CENTRADO
+                const carruselSec = document.querySelector(".carrusel-seccion");
+                if (carruselSec) {
+                    carruselSec.classList.remove("oculto"); // Activa la vista flotante
                 }
-            });
-
-            tbody.appendChild(fila);
+            }
         });
+
+        tbody.appendChild(fila);
     });
 }
 
@@ -283,20 +313,25 @@ function renderizarTarjeta() {
     const tbody = document.getElementById("venta-productos-cuerpo");
     tbody.innerHTML = "";
 
-    venta.productos.forEach(prod => {
+    (venta.productos || []).forEach(prod => {
+        const precioUnit = Number(prod.precio_unitario || 0);
+        const subtotal = Number(prod.subtotal || 0);
+
         const fila = document.createElement("tr");
         fila.innerHTML = `
             <td>${escapeHTML(prod.producto)}</td>
-            <td>${prod.cantidad}</td>
-            <td>$${prod.precio_unitario.toFixed(2)}</td>
-            <td>$${prod.subtotal.toFixed(2)}</td>
+            <td>${Number(prod.cantidad || 0)}</td>
+            <td>$${precioUnit.toFixed(2)}</td>
+            <td>$${subtotal.toFixed(2)}</td>
         `;
         tbody.appendChild(fila);
     });
 
+    const totalVenta = Number(venta.total ?? venta.total_pagar ?? 0);
+
     document.getElementById("indicador-posicion").textContent = 
         `Venta ${nodoActual.posicion} de ${listaVentas.totalNodos}`;
-    document.getElementById("venta-total").textContent = `$${venta.total.toFixed(2)}`;
+    document.getElementById("venta-total").textContent = `$${totalVenta.toFixed(2)}`;
 }
 
 // Limpia los textos si no hay datos

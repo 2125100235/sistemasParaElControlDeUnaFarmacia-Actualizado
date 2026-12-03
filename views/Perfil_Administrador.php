@@ -1,27 +1,38 @@
-<?php 
+<?php
 // Conectamos con la base de datos
-require_once "../config/conexion.php"; 
+require_once "../config/conexion.php";
 
-// Guardamos en la variable queryVentasDia la consulta sql para la tabla principal.
+// Guardamos en la variable queryVentasDia la consulta sql agrupada por nota/venta
 $queryVentasDia = "
     SELECT 
         v.numero_nota, 
         CONCAT(e.nombre, ' ', e.apellido_paterno) AS atendio,
         COALESCE(c.nombre, 'Público en general') AS cliente,
-        p.nombre AS producto,
-        dv.cantidad_salida AS piezas_vendidas,
-        dv.precio_venta,
-        dv.subtotal AS precio_total
+        GROUP_CONCAT(DISTINCT p.nombre ORDER BY p.nombre SEPARATOR ', ') AS productos,
+        SUM(dv.cantidad_salida) AS piezas_vendidas,
+        v.total_pagar AS precio_total
     FROM venta v
     INNER JOIN empleado e ON v.id_empleado = e.id_empleado
     LEFT JOIN cliente c ON v.codigo_cliente = c.codigo
     INNER JOIN detalle_venta dv ON v.numero_nota = dv.numero_nota
     INNER JOIN producto p ON dv.codigo_producto = p.codigo
     WHERE DATE(v.fecha) = CURDATE()
+    GROUP BY v.numero_nota, atendio, cliente, v.total_pagar
     ORDER BY v.numero_nota DESC
 ";
 
 $resultadoVentas = $conexion->query($queryVentasDia);
+
+function truncarProductos(string $texto, int $limite = 38): string {
+    $limpio = trim($texto);
+    if ($limpio === '') {
+        return '';
+    }
+    if (mb_strlen($limpio, 'UTF-8') <= $limite) {
+        return $limpio;
+    }
+    return rtrim(mb_substr($limpio, 0, $limite, 'UTF-8')) . '...';
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -80,7 +91,7 @@ $resultadoVentas = $conexion->query($queryVentasDia);
                 <thead>
                     <tr>
                         <th>Nota</th>
-                        <th>Nombre</th>
+                        <th>Productos</th>
                         <th>Piezas Vendidas</th>
                         <th>Empleado</th>
                         <th>Cliente</th>
@@ -90,13 +101,18 @@ $resultadoVentas = $conexion->query($queryVentasDia);
                 <tbody id="tabla-ventas-cuerpo">
                     <?php if ($resultadoVentas && $resultadoVentas->num_rows > 0): ?>
                         <?php while ($fila = $resultadoVentas->fetch_assoc()): ?>
-                            <tr data-id-venta="<?php echo $fila['numero_nota']; ?>">
-                                <td>#<?php echo $fila['numero_nota']; ?></td>
-                                <td><?php echo htmlspecialchars($fila['producto']); ?></td>
-                                <td><?php echo $fila['piezas_vendidas']; ?></td>
+                            <?php $productosCortos = truncarProductos((string) $fila['productos'], 38); ?>
+                            <tr data-id-venta="<?php echo (int) $fila['numero_nota']; ?>"
+                                style="cursor: pointer;"
+                                title="Haz clic para ver el detalle de la venta en carrusel">
+                                <td>#<?php echo (int) $fila['numero_nota']; ?></td>
+                                <td title="<?php echo htmlspecialchars($fila['productos']); ?>">
+                                    <?php echo htmlspecialchars($productosCortos); ?>
+                                </td>
+                                <td><?php echo (int) $fila['piezas_vendidas']; ?></td>
                                 <td><?php echo htmlspecialchars($fila['atendio']); ?></td>
                                 <td><?php echo htmlspecialchars($fila['cliente']); ?></td>
-                                <td>$<?php echo number_format($fila['precio_total'], 2); ?></td>
+                                <td>$<?php echo number_format((float) $fila['precio_total'], 2); ?></td>
                             </tr>
                         <?php endwhile; ?>
                     <?php else: ?>

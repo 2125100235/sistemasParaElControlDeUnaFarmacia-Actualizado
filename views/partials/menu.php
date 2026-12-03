@@ -25,6 +25,8 @@ if (in_array($rolRaw, ['administrador', 'admin', 'encargado de farmacia', 'encar
     $rolEtiqueta = $rolRaw !== '' ? mb_convert_case($rolRaw, MB_CASE_TITLE, 'UTF-8') : '';
 }
 
+$sesionActiva = ($rolClave !== '');
+
 function esActivo(array $archivos, string $actual): string {
     return in_array($actual, $archivos, true) ? 'activo' : '';
 }
@@ -41,6 +43,10 @@ $protocolosCajeroActivo       = esActivo(['Atencion_Cliente.php', 'Politicas_de_
 
         <a href="../views/Perfil_Administrador.php" class="<?php echo esActivo(['Perfil_Administrador.php'], $paginaActual); ?>">
             <h1>Ventas y facturación</h1>
+        </a>
+
+        <a href="../views/Cierres_Caja.php" class="<?php echo esActivo(['Cierres_Caja.php'], $paginaActual); ?>">
+            <h1>Cierres de caja</h1>
         </a>
 
         <a href="../views/Productos_Pantalla_Almacenista.php" class="<?php echo esActivo(['Productos_Pantalla_Almacenista.php'], $paginaActual); ?>">
@@ -89,6 +95,10 @@ $protocolosCajeroActivo       = esActivo(['Atencion_Cliente.php', 'Politicas_de_
             <h1>Punto de Venta</h1>
         </a>
 
+        <a href="../views/Productos_Pantalla_Almacenista.php" class="<?php echo esActivo(['Productos_Pantalla_Almacenista.php'], $paginaActual); ?>">
+            <h1>Productos e Inventario</h1>
+        </a>
+
         <a href="../views/Control_Clientes.php" class="<?php echo esActivo(['Control_Clientes.php'], $paginaActual); ?>">
             <h1>Control de Clientes</h1>
         </a>
@@ -118,22 +128,24 @@ $protocolosCajeroActivo       = esActivo(['Atencion_Cliente.php', 'Politicas_de_
         <p style="padding: 15px; color: red;">Sesión no detectada. Por favor inicie sesión.</p>
     <?php endif; ?>
 
-    <!-- Ficha del usuario dinámico -->
-    <div class="usuario">
-        <img src="../assets/<?php echo htmlspecialchars($foto); ?>"
-             alt="Foto de perfil del usuario"
-             width="40"
-             onerror="this.src='../assets/fotoDefectoEmpleado.png'">
-        <div class="info-usuario">
-            <a href="../views/Perfil_de_Usuario.php" class="<?php echo esActivo(['Perfil_de_Usuario.php'], $paginaActual); ?>">
-                <h1><?php echo htmlspecialchars($nombre); ?></h1>
+    <!-- Ficha del usuario dinámico (solo visible con sesión activa) -->
+    <?php if ($sesionActiva): ?>
+        <div class="usuario">
+            <img src="../assets/<?php echo htmlspecialchars($foto); ?>"
+                 alt="Foto de perfil del usuario"
+                 width="40"
+                 onerror="this.src='../assets/fotoDefectoEmpleado.png'">
+            <div class="info-usuario">
+                <a href="../views/Perfil_de_Usuario.php" class="<?php echo esActivo(['Perfil_de_Usuario.php'], $paginaActual); ?>">
+                    <h1><?php echo htmlspecialchars($nombre); ?></h1>
+                </a>
+                <h2><?php echo htmlspecialchars($rolEtiqueta); ?></h2>
+            </div>
+            <a href="../controllers/AuthController.php?accion=cerrar" class="btn-cerrar-sesion-menu" title="Cerrar sesión">
+                Cerrar sesión
             </a>
-            <h2><?php echo htmlspecialchars($rolEtiqueta); ?></h2>
         </div>
-        <a href="../controllers/AuthController.php?accion=cerrar" class="btn-cerrar-sesion-menu" title="Cerrar sesión">
-            Cerrar sesión
-        </a>
-    </div>
+    <?php endif; ?>
 </aside>
 
 <script src="../js/menuToggle.js"></script>

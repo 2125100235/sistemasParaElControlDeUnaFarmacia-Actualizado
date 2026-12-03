@@ -87,3 +87,17 @@ CREATE TABLE detalle_venta (
     CONSTRAINT fk_detalle_venta_nota FOREIGN KEY (numero_nota) REFERENCES venta(numero_nota),
     CONSTRAINT fk_detalle_venta_producto FOREIGN KEY (codigo_producto) REFERENCES producto(codigo)
 ) ENGINE=InnoDB;
+
+CREATE TABLE cierre_caja (
+    id_cierre INT(11) NOT NULL AUTO_INCREMENT,
+    id_empleado INT(11) NOT NULL,
+    fecha_cierre DATE NOT NULL,
+    total_entregar DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    total_notas INT(11) NOT NULL DEFAULT 0,
+    total_piezas INT(11) NOT NULL DEFAULT 0,
+    observaciones VARCHAR(255) NULL DEFAULT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+    PRIMARY KEY (id_cierre),
+    UNIQUE KEY uk_cierre_empleado_fecha (id_empleado, fecha_cierre),
+    CONSTRAINT fk_cierre_empleado FOREIGN KEY (id_empleado) REFERENCES empleado(id_empleado)
+) ENGINE=InnoDB;
